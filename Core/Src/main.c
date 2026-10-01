@@ -19,10 +19,12 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "string.h"
-#include "ili9341.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "ili9341.h"
+#include "display_tests.h"
+#include "scanner.h"
 
 /* USER CODE END Includes */
 
@@ -132,6 +134,7 @@ int main(void)
   MX_SPI1_Init();
   /* USER CODE BEGIN 2 */
   ILI9341_Init();
+  Scanner_Init();
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -141,27 +144,13 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    while (1)
-    {
-        /* RED */
-        ILI9341_FillScreen(ILI9341_RED);
-        HAL_Delay(2000);
 
+    /* Display tests: uncomment the one you want to run */
+    // DisplayTest_ColorCycle(2000);
+    // DisplayTest_TouchDraw();
 
-        /* YELLOW */
-        ILI9341_FillScreen(ILI9341_YELLOW);
-        HAL_Delay(2000);
-
-
-        /* GREEN */
-        ILI9341_FillScreen(ILI9341_GREEN);
-        HAL_Delay(2000);
-
-
-        /* BLUE */
-        ILI9341_FillScreen(ILI9341_BLUE);
-        HAL_Delay(2000);
-    }
+    /* Touchscreen UI */
+    Scanner_Update();
   }
   /* USER CODE END 3 */
 }
@@ -509,6 +498,14 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
+
+/* Send printf output to USART3, which is the ST-Link virtual COM port */
+int __io_putchar(int ch)
+{
+  uint8_t c = (uint8_t)ch;
+  HAL_UART_Transmit(&huart3, &c, 1, HAL_MAX_DELAY);
+  return ch;
+}
 
 /* USER CODE END 4 */
 

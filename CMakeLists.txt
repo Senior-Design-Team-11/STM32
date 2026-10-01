@@ -46,6 +46,9 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
     Core/Src/ili9341.c
+    Core/Src/display_tests.c
+    Core/Src/ft6206.c
+    Core/Src/scanner.c
 )
 
 # Add include paths
@@ -66,4 +69,5 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
 
     # Add user defined libraries
+    m
 )

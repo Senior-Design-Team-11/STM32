@@ -224,17 +224,42 @@ void ILI9341_Init(void)
 
 void ILI9341_FillScreen(uint16_t color)
 {
+    ILI9341_FillRect(0, 0, ILI9341_WIDTH, ILI9341_HEIGHT, color);
+}
+
+
+/* -----------------------------------------------------------
+ * Fill a w x h rectangle whose top-left corner is (x, y).
+ * Parts that fall off the screen are clipped.
+ * -----------------------------------------------------------
+ */
+
+void ILI9341_FillRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t color)
+{
+    /*
+     * Clip the rectangle to the screen.
+     */
+    if (x < 0) { w += x; x = 0; }
+    if (y < 0) { h += y; y = 0; }
+    if (x + w > ILI9341_WIDTH)  { w = ILI9341_WIDTH  - x; }
+    if (y + h > ILI9341_HEIGHT) { h = ILI9341_HEIGHT - y; }
+
+    if (w <= 0 || h <= 0)
+    {
+        return;
+    }
+
     /* Select the display before sending the address-window commands. */
     TFT_Select();
 
     /*
-     * Set the entire display as the drawing area.
+     * Set the rectangle as the drawing area.
      */
     ILI9341_SetAddressWindow(
-        0,
-        0,
-        ILI9341_WIDTH - 1,
-        ILI9341_HEIGHT - 1
+        x,
+        y,
+        x + w - 1,
+        y + h - 1
     );
 
 
@@ -246,13 +271,9 @@ void ILI9341_FillScreen(uint16_t color)
 
 
     /*
-     * We need to send:
+     * We need to send w × h pixels, 2 bytes each.
      *
-     * 320 × 240 = 76,800 pixels
-     *
-     * Each pixel = 2 bytes
-     *
-     * Total = 153,600 bytes
+     * Full screen: 320 × 240 = 76,800 pixels = 153,600 bytes
      */
 
     /*
@@ -268,11 +289,11 @@ void ILI9341_FillScreen(uint16_t color)
 
 
     /*
-     * Number of pixels on the display.
+     * Number of pixels in the rectangle.
      */
     uint32_t totalPixels =
-        (uint32_t)ILI9341_WIDTH *
-        (uint32_t)ILI9341_HEIGHT;
+        (uint32_t)w *
+        (uint32_t)h;
 
 
     /*
@@ -314,4 +335,199 @@ void ILI9341_FillScreen(uint16_t color)
      * Deselect display.
      */
     TFT_Deselect();
+}
+
+
+/* -----------------------------------------------------------
+ * Draw a single pixel
+ * -----------------------------------------------------------
+ */
+
+void ILI9341_DrawPixel(int16_t x, int16_t y, uint16_t color)
+{
+    ILI9341_FillRect(x, y, 1, 1, color);
+}
+
+
+/* -----------------------------------------------------------
+ * Draw a filled circle centered at (x0, y0)
+ * -----------------------------------------------------------
+ */
+
+void ILI9341_FillCircle(int16_t x0, int16_t y0, int16_t r, uint16_t color)
+{
+    /*
+     * Draw one horizontal line per row of the circle.
+     */
+    for (int16_t dy = -r; dy <= r; dy++)
+    {
+        int16_t dx = 0;
+
+        while ((dx + 1) * (dx + 1) + dy * dy <= r * r)
+        {
+            dx++;
+        }
+
+        ILI9341_FillRect(x0 - dx, y0 + dy, 2 * dx + 1, 1, color);
+    }
+}
+
+
+/* -----------------------------------------------------------
+ * Draw a thick line from (x0, y0) to (x1, y1).
+ * The line is 2 * r + 1 pixels wide.
+ * -----------------------------------------------------------
+ */
+
+void ILI9341_DrawThickLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1,
+                           int16_t r, uint16_t color)
+{
+    /*
+     * Bresenham's line algorithm, stamping a radius-r circle
+     * at every point along the line.
+     */
+    int16_t dx = (x1 > x0) ? (x1 - x0) : (x0 - x1);
+    int16_t dy = (y1 > y0) ? (y0 - y1) : (y1 - y0);
+    int16_t sx = (x0 < x1) ? 1 : -1;
+    int16_t sy = (y0 < y1) ? 1 : -1;
+    int16_t err = dx + dy;
+
+    while (1)
+    {
+        ILI9341_FillCircle(x0, y0, r, color);
+
+        if (x0 == x1 && y0 == y1)
+        {
+            break;
+        }
+
+        int16_t e2 = 2 * err;
+
+        if (e2 >= dy) { err += dy; x0 += sx; }
+        if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+}
+
+
+/* -----------------------------------------------------------
+ * 5x7 font
+ *
+ * Each character is 7 rows; each row uses the low 5 bits,
+ * left pixel = bit 4. Covers space, digits, A-Z and a few
+ * symbols. Lowercase letters are drawn as uppercase.
+ * -----------------------------------------------------------
+ */
+
+typedef struct
+{
+    char    ch;
+    uint8_t rows[7];
+} FontGlyph;
+
+static const FontGlyph font5x7[] =
+{
+    { ' ', {0b00000,0b00000,0b00000,0b00000,0b00000,0b00000,0b00000} },
+    { '!', {0b00100,0b00100,0b00100,0b00100,0b00100,0b00000,0b00100} },
+    { '%', {0b11001,0b11010,0b00010,0b00100,0b01000,0b01011,0b10011} },
+    { '-', {0b00000,0b00000,0b00000,0b11111,0b00000,0b00000,0b00000} },
+    { '.', {0b00000,0b00000,0b00000,0b00000,0b00000,0b01100,0b01100} },
+    { '/', {0b00001,0b00010,0b00010,0b00100,0b01000,0b01000,0b10000} },
+    { '_', {0b00000,0b00000,0b00000,0b00000,0b00000,0b00000,0b11111} },
+    { ':', {0b00000,0b01100,0b01100,0b00000,0b01100,0b01100,0b00000} },
+    { '0', {0b01110,0b10001,0b10011,0b10101,0b11001,0b10001,0b01110} },
+    { '1', {0b00100,0b01100,0b00100,0b00100,0b00100,0b00100,0b01110} },
+    { '2', {0b01110,0b10001,0b00001,0b00010,0b00100,0b01000,0b11111} },
+    { '3', {0b11111,0b00010,0b00100,0b00010,0b00001,0b10001,0b01110} },
+    { '4', {0b00010,0b00110,0b01010,0b10010,0b11111,0b00010,0b00010} },
+    { '5', {0b11111,0b10000,0b11110,0b00001,0b00001,0b10001,0b01110} },
+    { '6', {0b00110,0b01000,0b10000,0b11110,0b10001,0b10001,0b01110} },
+    { '7', {0b11111,0b00001,0b00010,0b00100,0b01000,0b01000,0b01000} },
+    { '8', {0b01110,0b10001,0b10001,0b01110,0b10001,0b10001,0b01110} },
+    { '9', {0b01110,0b10001,0b10001,0b01111,0b00001,0b00010,0b01100} },
+    { 'A', {0b01110,0b10001,0b10001,0b11111,0b10001,0b10001,0b10001} },
+    { 'B', {0b11110,0b10001,0b10001,0b11110,0b10001,0b10001,0b11110} },
+    { 'C', {0b01110,0b10001,0b10000,0b10000,0b10000,0b10001,0b01110} },
+    { 'D', {0b11110,0b10001,0b10001,0b10001,0b10001,0b10001,0b11110} },
+    { 'E', {0b11111,0b10000,0b10000,0b11110,0b10000,0b10000,0b11111} },
+    { 'F', {0b11111,0b10000,0b10000,0b11110,0b10000,0b10000,0b10000} },
+    { 'G', {0b01110,0b10001,0b10000,0b10111,0b10001,0b10001,0b01111} },
+    { 'H', {0b10001,0b10001,0b10001,0b11111,0b10001,0b10001,0b10001} },
+    { 'I', {0b01110,0b00100,0b00100,0b00100,0b00100,0b00100,0b01110} },
+    { 'J', {0b00111,0b00010,0b00010,0b00010,0b00010,0b10010,0b01100} },
+    { 'K', {0b10001,0b10010,0b10100,0b11000,0b10100,0b10010,0b10001} },
+    { 'L', {0b10000,0b10000,0b10000,0b10000,0b10000,0b10000,0b11111} },
+    { 'M', {0b10001,0b11011,0b10101,0b10101,0b10001,0b10001,0b10001} },
+    { 'N', {0b10001,0b10001,0b11001,0b10101,0b10011,0b10001,0b10001} },
+    { 'O', {0b01110,0b10001,0b10001,0b10001,0b10001,0b10001,0b01110} },
+    { 'P', {0b11110,0b10001,0b10001,0b11110,0b10000,0b10000,0b10000} },
+    { 'Q', {0b01110,0b10001,0b10001,0b10001,0b10101,0b10010,0b01101} },
+    { 'R', {0b11110,0b10001,0b10001,0b11110,0b10100,0b10010,0b10001} },
+    { 'S', {0b01111,0b10000,0b10000,0b01110,0b00001,0b00001,0b11110} },
+    { 'T', {0b11111,0b00100,0b00100,0b00100,0b00100,0b00100,0b00100} },
+    { 'U', {0b10001,0b10001,0b10001,0b10001,0b10001,0b10001,0b01110} },
+    { 'V', {0b10001,0b10001,0b10001,0b10001,0b10001,0b01010,0b00100} },
+    { 'W', {0b10001,0b10001,0b10001,0b10101,0b10101,0b10101,0b01010} },
+    { 'X', {0b10001,0b10001,0b01010,0b00100,0b01010,0b10001,0b10001} },
+    { 'Y', {0b10001,0b10001,0b01010,0b00100,0b00100,0b00100,0b00100} },
+    { 'Z', {0b11111,0b00001,0b00010,0b00100,0b01000,0b10000,0b11111} },
+};
+
+
+/* Find a character in the font; unknown characters draw as blank */
+static const uint8_t *Font_GetRows(char ch)
+{
+    if (ch >= 'a' && ch <= 'z')
+    {
+        ch = ch - 'a' + 'A';
+    }
+
+    for (uint32_t i = 0; i < sizeof(font5x7) / sizeof(font5x7[0]); i++)
+    {
+        if (font5x7[i].ch == ch)
+        {
+            return font5x7[i].rows;
+        }
+    }
+
+    return font5x7[0].rows;
+}
+
+
+/* -----------------------------------------------------------
+ * Draw text with its top-left corner at (x, y).
+ *
+ * scale = 1 draws 5x7 pixel characters, 2 draws 10x14, etc.
+ * Only the character pixels are drawn; the background is
+ * left as it is.
+ * -----------------------------------------------------------
+ */
+
+void ILI9341_DrawString(int16_t x, int16_t y, const char *text,
+                        uint16_t color, uint8_t scale)
+{
+    while (*text)
+    {
+        const uint8_t *rows = Font_GetRows(*text);
+
+        for (int16_t row = 0; row < 7; row++)
+        {
+            for (int16_t col = 0; col < 5; col++)
+            {
+                if (rows[row] & (1 << (4 - col)))
+                {
+                    ILI9341_FillRect(
+                        x + col * scale,
+                        y + row * scale,
+                        scale,
+                        scale,
+                        color
+                    );
+                }
+            }
+        }
+
+        /* 5 pixels of character + 1 pixel gap */
+        x += 6 * scale;
+        text++;
+    }
 }
