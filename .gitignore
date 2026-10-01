@@ -1,2 +1,20 @@
+# Build output (regenerated on every build)
 build/
+Debug/
+Release/
+
+# Compiled files
+*.o
+*.d
+*.elf
+*.bin
+*.hex
+*.map
+*.list
+
+# Editor / tool caches
+.cache/
+*.swp
+
+# macOS
 .DS_Store
