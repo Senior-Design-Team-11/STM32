@@ -17,4 +17,11 @@ void DisplayTest_ColorCycle(uint32_t delay_ms);
  */
 void DisplayTest_TouchDraw(void);
 
+/*
+ * Print everything the BNO055 measures to the serial terminal.
+ * Needs the BNO055 wired to I2C1 (SDA = D14, SCL = D15).
+ * Runs forever and never returns.
+ */
+void DisplayTest_IMU(void);
+
 #endif

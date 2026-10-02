@@ -148,9 +148,10 @@ int main(void)
     /* Display tests: uncomment the one you want to run */
     // DisplayTest_ColorCycle(2000);
     // DisplayTest_TouchDraw();
+    DisplayTest_IMU();
 
     /* Touchscreen UI */
-    Scanner_Update();
+    //Scanner_Update();
   }
   /* USER CODE END 3 */
 }
