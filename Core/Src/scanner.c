@@ -5,18 +5,9 @@
 #include <stdio.h>
 #include <string.h>
 
-
-/* ===========================================================
- * Item data
- *
- * TODO: Replace these placeholder items with real data.
- * Changes (renames, counts) are kept in RAM and are lost when
- * the board resets.
- * ===========================================================
- */
-
 #define MAX_NAME_LEN  16
 
+//data that is stored for each tag
 typedef struct
 {
     char        name[MAX_NAME_LEN + 1];
@@ -28,6 +19,7 @@ typedef struct
     uint16_t    accessCount;
 } TrackedItem;
 
+//test data need to fix so that this can be added on user end 
 static TrackedItem items[] =
 {
     { "KEYS",    1, 101, "PERSONAL",    "2026-09-01", 0, 0 },
@@ -49,12 +41,12 @@ typedef enum
 {
     SCREEN_HOME,
     SCREEN_KEYBOARD,
-    SCREEN_FINDING,
+    SCREEN_FINDING, //arrow screen
     SCREEN_LIST,
     SCREEN_DETAILS
 } Screen;
 
-/* What the keyboard screen is being used for */
+//keyboard uses
 typedef enum
 {
     KB_SEARCH,      /* Search: type a name, then find it */
@@ -62,16 +54,17 @@ typedef enum
     KB_RENAME       /* Edit: type a new name for an item */
 } KeyboardMode;
 
+//defualts to homescreen and defualts to using kB to search 
 static Screen       currentScreen = SCREEN_HOME;
 static KeyboardMode keyboardMode  = KB_SEARCH;
 
-/* 1 when the list/details screens were opened with Edit */
+//bool flag is edit mode on 
 static uint8_t editMode = 0;
 
-/* Item shown on the details / finding screens */
+//bool flag 
 static int16_t selectedItem = 0;
 
-/* Text typed on the keyboard */
+// whatever is being typed on teh keybaord
 static char inputText[MAX_NAME_LEN + 1];
 
 /* Filter applied to the View/Edit list */
@@ -80,7 +73,7 @@ static char filterText[MAX_NAME_LEN + 1];
 /* Keyboard shows letters (0) or numbers (1) */
 static uint8_t keyboardNumbers = 0;
 
-/* Live data for the finding screen */
+/* Live data for the finding screen 
 static int16_t  findAngle    = 45;
 static uint16_t findDistance = 23;
 static uint8_t  findSignal   = 80;

@@ -25,6 +25,7 @@
 #include "ili9341.h"
 #include "display_tests.h"
 #include "scanner.h"
+#include "pointfinder.h"
 
 /* USER CODE END Includes */
 
@@ -135,6 +136,7 @@ int main(void)
   /* USER CODE BEGIN 2 */
   ILI9341_Init();
   Scanner_Init();
+  PointFinder_Init();
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -145,13 +147,16 @@ int main(void)
 
     /* USER CODE BEGIN 3 */
 
-    /* Display tests: uncomment the one you want to run */
+    /* Display tests*/
     // DisplayTest_ColorCycle(2000);
     // DisplayTest_TouchDraw();
-    DisplayTest_IMU();
+    //DisplayTest_IMU();
 
     /* Touchscreen UI */
-    //Scanner_Update();
+    Scanner_Update();
+
+    /* IMU-driven arrow on the Finding screen */
+    PointFinder_Update();
   }
   /* USER CODE END 3 */
 }
