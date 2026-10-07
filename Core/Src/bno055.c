@@ -1,12 +1,17 @@
 #include "bno055.h"
 
+/* High Level Overview: This is the file for the IMU resets the sensor for a clean state and puts it in NDOF mode (nine degrees of freedom)
+we use accelerometer, gyroscope, and magnetoreter to get true north for the arrow. THis is a work in progress func bc we won't have the arrow 
+always point due north 
+includes reading calibration and sesnor data 
+*/
+
+//Sources lots of exam ple functions for how to use this and I used an LLM to help convert some of that code into C
+
 extern I2C_HandleTypeDef hi2c1;
 
 
-/* -----------------------------------------------------------
- * Low-level helper functions
- * -----------------------------------------------------------
- */
+//helper func 
 
 static HAL_StatusTypeDef BNO055_Write(uint8_t reg, uint8_t value)
 {
@@ -36,7 +41,7 @@ static HAL_StatusTypeDef BNO055_Read(uint8_t reg, uint8_t *data, uint16_t length
 }
 
 
-/* Wait up to timeout_ms for the chip ID to read back correctly */
+// Wait up to timeout_ms for the chip ID to read back correctly
 static HAL_StatusTypeDef BNO055_WaitForChipId(uint32_t timeout_ms)
 {
     uint32_t start = HAL_GetTick();
@@ -56,33 +61,22 @@ static HAL_StatusTypeDef BNO055_WaitForChipId(uint32_t timeout_ms)
     return HAL_ERROR;
 }
 
-
-/* -----------------------------------------------------------
- * Initialize the BNO055
- * -----------------------------------------------------------
- */
+//init bno055
 
 HAL_StatusTypeDef BNO055_Init(void)
 {
-    /*
-     * The BNO055 takes about 650 ms to boot after power-up.
-     */
+    //The BNO055 takes about 650 ms to boot after power-up
     if (BNO055_WaitForChipId(1000) != HAL_OK)
     {
         return HAL_ERROR;
     }
 
 
-    /*
-     * Settings can only be changed in CONFIG mode.
-     */
+    //change in config if needed
     BNO055_Write(BNO055_REG_OPR_MODE, BNO055_MODE_CONFIG);
     HAL_Delay(25);
 
-
-    /*
-     * Reset so we always start from a known state.
-     */
+    //rst
     BNO055_Write(BNO055_REG_SYS_TRIGGER, 0x20);
     HAL_Delay(50);
 
@@ -94,33 +88,15 @@ HAL_StatusTypeDef BNO055_Init(void)
     HAL_Delay(50);
 
 
-    /*
-     * Normal power mode, register page 0.
-     */
+    //default
     BNO055_Write(BNO055_REG_PWR_MODE, 0x00);
     HAL_Delay(10);
 
     BNO055_Write(BNO055_REG_PAGE_ID, 0x00);
-
-
-    /*
-     * Units: m/s^2, degrees/s, degrees, Celsius.
-     */
     BNO055_Write(BNO055_REG_UNIT_SEL, 0x00);
-
-
-    /*
-     * Use the external 32.768 kHz crystal on the Adafruit
-     * board for better accuracy.
-     */
     BNO055_Write(BNO055_REG_SYS_TRIGGER, 0x80);
     HAL_Delay(10);
 
-
-    /*
-     * NDOF = sensor fusion using the accelerometer, gyroscope
-     * and magnetometer to give absolute orientation.
-     */
     if (BNO055_Write(BNO055_REG_OPR_MODE, BNO055_MODE_NDOF) != HAL_OK)
     {
         return HAL_ERROR;
@@ -132,18 +108,11 @@ HAL_StatusTypeDef BNO055_Init(void)
 }
 
 
-/* -----------------------------------------------------------
- * Read orientation
- * -----------------------------------------------------------
- */
+//read
 
 HAL_StatusTypeDef BNO055_GetEuler(BNO055_Euler *euler)
 {
-    /*
-     * 6 bytes starting at EULER_H_LSB:
-     * heading, roll, pitch as little-endian 16-bit values.
-     * 16 counts = 1 degree.
-     */
+    // 6 bytes starting at EULER_H_LSB: heading, roll, pitch as little-endian 16-bit values 16 counts = 1 degree
     uint8_t data[6];
 
     HAL_StatusTypeDef status = BNO055_Read(BNO055_REG_EULER_H, data, sizeof(data));
@@ -165,17 +134,10 @@ HAL_StatusTypeDef BNO055_GetEuler(BNO055_Euler *euler)
 }
 
 
-/* -----------------------------------------------------------
- * Read calibration status
- * -----------------------------------------------------------
- */
-
+//read calibration 
 HAL_StatusTypeDef BNO055_GetCalibration(BNO055_Calibration *calib)
 {
-    /*
-     * CALIB_STAT bits:
-     * 7-6 = system, 5-4 = gyro, 3-2 = accel, 1-0 = mag
-     */
+    //CALIB_STAT bits: 7-6 = system, 5-4 = gyro, 3-2 = accel, 1-0 = mag
     uint8_t stat;
 
     HAL_StatusTypeDef status = BNO055_Read(BNO055_REG_CALIB_STAT, &stat, 1);
@@ -192,12 +154,6 @@ HAL_StatusTypeDef BNO055_GetCalibration(BNO055_Calibration *calib)
 
     return HAL_OK;
 }
-
-
-/* -----------------------------------------------------------
- * Read every sensor value
- * -----------------------------------------------------------
- */
 
 /* Little-endian signed 16-bit value at data[i] */
 static int16_t ToInt16(const uint8_t *data, uint16_t i)
@@ -272,17 +228,14 @@ HAL_StatusTypeDef BNO055_GetAll(BNO055_Data *out)
 }
 
 
-/* -----------------------------------------------------------
- * Read chip IDs, self-test result and system status
- * -----------------------------------------------------------
- */
+//Read chip IDs, self-test result and system status
 
 HAL_StatusTypeDef BNO055_GetInfo(BNO055_Info *info)
 {
     uint8_t ids[6];
     HAL_StatusTypeDef status;
 
-    /* CHIP_ID, ACC_ID, MAG_ID, GYR_ID, SW_REV_LSB, SW_REV_MSB */
+    // CHIP_ID, ACC_ID, MAG_ID, GYR_ID, SW_REV_LSB, SW_REV_MSB
     status = BNO055_Read(BNO055_REG_CHIP_ID, ids, sizeof(ids));
 
     if (status != HAL_OK)

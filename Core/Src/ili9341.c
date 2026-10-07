@@ -7,7 +7,7 @@ extern SPI_HandleTypeDef hspi1;
 
 
 /* -----------------------------------------------------------
- * TFT control pins
+ * TFT control pins TODO: CHANGE THIS PLS 
  *
  * CS  = PD14 = NUCLEO D10
  * DC  = PD15 = NUCLEO D9
@@ -92,10 +92,7 @@ static void TFT_WriteDataBuffer(uint8_t *data, uint16_t length)
 }
 
 
-/* -----------------------------------------------------------
- * Set the rectangular area of the display that we are writing
- * -----------------------------------------------------------
- */
+//set rect area 
 
 static void ILI9341_SetAddressWindow(
     uint16_t x0,
@@ -106,9 +103,7 @@ static void ILI9341_SetAddressWindow(
 {
     uint8_t data[4];
 
-    /*
-     * Column address
-     */
+    //col address 
     TFT_WriteCommand(ILI9341_CASET);
 
     data[0] = x0 >> 8;
@@ -119,9 +114,7 @@ static void ILI9341_SetAddressWindow(
     TFT_WriteDataBuffer(data, 4);
 
 
-    /*
-     * Page/row address
-     */
+    //row adds 
     TFT_WriteCommand(ILI9341_PASET);
 
     data[0] = y0 >> 8;
@@ -132,18 +125,13 @@ static void ILI9341_SetAddressWindow(
     TFT_WriteDataBuffer(data, 4);
 
 
-    /*
-     * Start writing pixel data
-     */
+    //write pixel data 
     TFT_WriteCommand(ILI9341_RAMWR);
 }
 
 
-/* -----------------------------------------------------------
- * Initialize the ILI9341
- * -----------------------------------------------------------
- */
 
+//touch init 
 void ILI9341_Init(void)
 {
     /*
@@ -407,18 +395,6 @@ void ILI9341_DrawThickLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1,
         if (e2 <= dx) { err += dx; y0 += sy; }
     }
 }
-
-
-/* -----------------------------------------------------------
- * Copy a block of pixels to the screen in one SPI transfer.
- *
- * pixels holds w x h RGB565 colors, row by row, with the two
- * bytes of each color already swapped into the order the
- * display expects (high byte first).
- *
- * w * h must be 32767 pixels or less.
- * -----------------------------------------------------------
- */
 
 void ILI9341_DrawImage(int16_t x, int16_t y, int16_t w, int16_t h,
                        const uint16_t *pixels)
