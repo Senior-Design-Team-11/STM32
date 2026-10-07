@@ -1,8 +1,8 @@
 #include "pointfinder.h"
 #include "bno055.h"
 #include "scanner.h"
+#include <math.h>
 #include <stdio.h>
-#include <stdlib.h>
 
 
 /* 1 if the BNO055 started successfully */
@@ -13,6 +13,22 @@ static uint32_t lastUpdate = 0;
 
 /* Last arrow angle sent to the screen, -1 = none yet */
 static int16_t lastArrow = -1;
+
+//calculates where the arrow is drawn right now 
+static float smoothArrow = 0.0f;
+
+//quick function that converts any degree val over 360 into its 0-360 eq
+static float Wrap360(float degrees)
+{
+    degrees = fmodf(degrees, 360.0f);
+
+    if (degrees < 0.0f)
+    {
+        degrees += 360.0f;
+    }
+
+    return degrees;
+}
 
 
 /* -----------------------------------------------------------
@@ -68,24 +84,36 @@ void PointFinder_Update(void)
      * turns left by the same amount, so it keeps pointing at
      * the item.
      */
-    int16_t arrow = (int16_t)(POINTFINDER_TEST_BEARING - euler.heading);
 
-    /* Wrap into 0..359 (e.g. -30 becomes 330) */
-    arrow = ((arrow % 360) + 360) % 360;
+    //old logic was calculating the arrow angle but skipping any change that was under 2 degrees (originally this was added because I was afraid it would be too sensitive)
+    
+    float target = Wrap360(POINTFINDER_TEST_BEARING - euler.heading);
 
-    /*
-     * Skip tiny changes so the arrow doesn't flicker from
-     * sensor noise. The difference is wrapped into -180..179
-     * so 359 -> 1 counts as a change of 2, not 358.
-     */
-    if (lastArrow >= 0)
+    if (lastArrow < 0)
     {
-        int16_t change = ((arrow - lastArrow + 540) % 360) - 180;
+        /* First reading: start the arrow right at the target */
+        smoothArrow = target;
+    }
+    else
+    {
+        /*
+         * Move part of the way toward the target each update, so
+         * the arrow glides instead of jumping, and sensor noise
+         * gets averaged out. The difference is wrapped into
+         * -180..180 so 359 -> 1 turns 2 degrees, not 358 back.
+         */
+        float change = Wrap360(target - smoothArrow + 180.0f) - 180.0f;
 
-        if (abs(change) < 2)
-        {
-            return;
-        }
+        smoothArrow = Wrap360(smoothArrow + change * POINTFINDER_SMOOTHING);
+    }
+
+    /* Round to whole degrees; 360 is the same as 0 */
+    int16_t arrow = (int16_t)roundf(smoothArrow) % 360;
+
+    /* Nothing to redraw if the arrow hasn't moved a whole degree */
+    if (arrow == lastArrow)
+    {
+        return;
     }
 
     lastArrow = arrow;

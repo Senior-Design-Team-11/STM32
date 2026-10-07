@@ -7,7 +7,6 @@
 
 #define MAX_NAME_LEN  16
 
-//data that is stored for each tag
 typedef struct
 {
     char        name[MAX_NAME_LEN + 1];
@@ -19,7 +18,6 @@ typedef struct
     uint16_t    accessCount;
 } TrackedItem;
 
-//test data need to fix so that this can be added on user end 
 static TrackedItem items[] =
 {
     { "KEYS",    1, 101, "PERSONAL",    "2026-09-01", 0, 0 },
@@ -31,76 +29,50 @@ static TrackedItem items[] =
 
 #define ITEM_COUNT  ((int16_t)(sizeof(items) / sizeof(items[0])))
 
-
-/* ===========================================================
- * Screen state
- * ===========================================================
- */
-
 typedef enum
 {
     SCREEN_HOME,
     SCREEN_KEYBOARD,
-    SCREEN_FINDING, //arrow screen
+    SCREEN_FINDING,
     SCREEN_LIST,
     SCREEN_DETAILS
 } Screen;
 
-//keyboard uses
 typedef enum
 {
-    KB_SEARCH,      /* Search: type a name, then find it */
-    KB_FILTER,      /* View/Edit: filter the item list */
-    KB_RENAME       /* Edit: type a new name for an item */
+    KB_SEARCH,
+    KB_FILTER,
+    KB_RENAME
 } KeyboardMode;
 
-//defualts to homescreen and defualts to using kB to search 
 static Screen       currentScreen = SCREEN_HOME;
 static KeyboardMode keyboardMode  = KB_SEARCH;
 
-//bool flag is edit mode on 
 static uint8_t editMode = 0;
 
-//bool flag 
 static int16_t selectedItem = 0;
 
-// whatever is being typed on teh keybaord
 static char inputText[MAX_NAME_LEN + 1];
 
-/* Filter applied to the View/Edit list */
 static char filterText[MAX_NAME_LEN + 1];
 
-/* Keyboard shows letters (0) or numbers (1) */
 static uint8_t keyboardNumbers = 0;
 
-/* Live data for the finding screen 
 static int16_t  findAngle    = 45;
 static uint16_t findDistance = 23;
 static uint8_t  findSignal   = 80;
 
-/* 1 while a finger is on the screen, so a press only counts once */
 static uint8_t wasTouched = 0;
 
-
-/* ===========================================================
- * Layout
- *
- * The screen is 320 x 240 (landscape). (0, 0) is the top-left.
- * ===========================================================
- */
-
-/* Home screen */
 static const UI_Button btnSearch = {  60,  70, 200, 45, "SEARCH", ILI9341_BLUE };
 static const UI_Button btnEdit   = {  60, 125, 200, 45, "EDIT",   ILI9341_BLUE };
 static const UI_Button btnView   = {  60, 180, 200, 45, "VIEW",   ILI9341_BLUE };
 
-/* Keyboard screen: text field + enter button */
 static const UI_Button fieldSearch = {   4,  6, 260, 32, "", ILI9341_WHITE };
 static const UI_Button btnGoSearch = { 268,  6,  48, 32, "GO", ILI9341_DARKGREEN };
 static const UI_Button fieldRename = {  56, 40, 208, 32, "", ILI9341_WHITE };
 static const UI_Button btnGoRename = { 268, 40,  48, 32, "OK", ILI9341_DARKGREEN };
 
-/* Keyboard screen: suggestions */
 #define MAX_SUGGESTIONS  2
 static const UI_Button suggestionSlots[MAX_SUGGESTIONS] =
 {
@@ -108,8 +80,7 @@ static const UI_Button suggestionSlots[MAX_SUGGESTIONS] =
     { 162, 46, 154, 30, "", ILI9341_DARKGRAY },
 };
 
-/* Keyboard keys */
-#define KEY_W        32
+#define KEY_W        32 
 #define KEY_H        36
 #define KEYBOARD_Y   96
 
@@ -122,28 +93,23 @@ static const UI_Button keySpace   = {  80, KEYBOARD_Y + 3 * KEY_H, 160, KEY_H, "
 static const UI_Button keyNumbers = { 240, KEYBOARD_Y + 3 * KEY_H,  80, KEY_H, "123",   ILI9341_NAVY };
 static const UI_Button keyLetters = { 240, KEYBOARD_Y + 3 * KEY_H,  80, KEY_H, "ABC",   ILI9341_NAVY };
 
-/* Finding screen */
 #define ARROW_CX      160
 #define ARROW_CY      90
 #define ARROW_LEN     40
+
+#define ARROW_HALF    (ARROW_LEN + 4)
+#define ARROW_BOX     (2 * ARROW_HALF + 1)
+static uint16_t arrowPixels[ARROW_BOX * ARROW_BOX];
+
 static const UI_Button btnCancel = { 100, 196, 120, 40, "CANCEL", ILI9341_RED };
 
-/* List screen */
 #define LIST_ROWS     5
 static const UI_Button btnFilter   = {   4,  4, 232, 32, "", ILI9341_WHITE };
 static const UI_Button btnListBack = { 240,  4,  76, 32, "BACK", ILI9341_RED };
 
-/* Details screen */
 static const UI_Button btnDetailsBack = {   4, 196, 150, 40, "BACK",      ILI9341_RED };
 static const UI_Button btnEditName    = { 166, 196, 150, 40, "EDIT NAME", ILI9341_BLUE };
 
-
-/* ===========================================================
- * Small helpers
- * ===========================================================
- */
-
-/* Width in pixels of text drawn at the given scale */
 static int16_t TextWidth(const char *text, uint8_t scale)
 {
     int16_t len = (int16_t)strlen(text);
@@ -151,22 +117,16 @@ static int16_t TextWidth(const char *text, uint8_t scale)
     return (len > 0) ? (len * 6 * scale - scale) : 0;
 }
 
-
-/* Draw text centered horizontally on the screen */
 static void DrawCenteredText(int16_t y, const char *text, uint16_t color, uint8_t scale)
 {
     ILI9341_DrawString((ILI9341_WIDTH - TextWidth(text, scale)) / 2, y, text, color, scale);
 }
 
-
-/* Returns 1 if the item name contains the search text */
 static uint8_t ItemMatches(int16_t index, const char *text)
 {
     return strstr(items[index].name, text) != NULL;
 }
 
-
-/* Find the n-th item matching the text. Returns -1 if none. */
 static int16_t FindMatch(const char *text, int16_t n)
 {
     for (int16_t i = 0; i < ITEM_COUNT; i++)
@@ -185,8 +145,6 @@ static int16_t FindMatch(const char *text, int16_t n)
     return -1;
 }
 
-
-/* Draw a text field with the cursor after the text */
 static void DrawTextField(const UI_Button *field, const char *text)
 {
     char shown[MAX_NAME_LEN + 2];
@@ -196,12 +154,6 @@ static void DrawTextField(const UI_Button *field, const char *text)
     ILI9341_FillRect(field->x, field->y, field->w, field->h, ILI9341_WHITE);
     ILI9341_DrawString(field->x + 6, field->y + 9, shown, ILI9341_BLACK, 2);
 }
-
-
-/* ===========================================================
- * Screen: Home
- * ===========================================================
- */
 
 static void DrawHome(void)
 {
@@ -214,26 +166,17 @@ static void DrawHome(void)
     UI_DrawButton(&btnView);
 }
 
-
-/* ===========================================================
- * Screen: Keyboard (Search, View/Edit filter, Rename)
- * ===========================================================
- */
-
-/* Left edge of each keyboard row */
 static int16_t KeyRowX(int16_t row, const char *keys)
 {
     int16_t count = (int16_t)strlen(keys);
 
     if (row == 2)
     {
-        /* Bottom letter row shares space with the DEL key */
         return (240 - count * KEY_W) / 2;
     }
 
     return (ILI9341_WIDTH - count * KEY_W) / 2;
 }
-
 
 static void DrawKeyboard(void)
 {
@@ -250,7 +193,6 @@ static void DrawKeyboard(void)
         {
             char label[2] = { rows[row][i], '\0' };
 
-            /* 1-pixel gap around each key */
             UI_Button key = { x + i * KEY_W + 1, y + 1, KEY_W - 2, KEY_H - 2,
                               label, ILI9341_DARKGRAY };
             UI_DrawButton(&key);
@@ -263,8 +205,6 @@ static void DrawKeyboard(void)
     UI_DrawButton(keyboardNumbers ? &keyLetters : &keyNumbers);
 }
 
-
-/* Returns the letter/number key at (x, y), or 0 if none */
 static char KeyAt(int16_t x, int16_t y)
 {
     const char **rows = keyboardNumbers ? numbersRows : lettersRows;
@@ -292,10 +232,8 @@ static char KeyAt(int16_t x, int16_t y)
     return rows[row][(x - left) / KEY_W];
 }
 
-
 static void DrawSuggestions(void)
 {
-    /* Clear the suggestion area */
     ILI9341_FillRect(0, 42, ILI9341_WIDTH, 50, ILI9341_BLACK);
 
     if (inputText[0] == '\0')
@@ -324,8 +262,6 @@ static void DrawSuggestions(void)
     }
 }
 
-
-/* Redraw the part of the keyboard screen above the keys */
 static void DrawKeyboardHeader(void)
 {
     if (keyboardMode == KB_RENAME)
@@ -349,7 +285,6 @@ static void DrawKeyboardHeader(void)
     }
 }
 
-
 static void DrawKeyboardScreen(void)
 {
     ILI9341_FillScreen(ILI9341_BLACK);
@@ -357,52 +292,97 @@ static void DrawKeyboardScreen(void)
     DrawKeyboard();
 }
 
+#define SWAP_BYTES(c)  ((uint16_t)(((c) << 8) | ((c) >> 8)))
 
-/* ===========================================================
- * Screen: Finding
- * ===========================================================
- */
-
-static void DrawFindingInfo(void)
+static void ArrowStamp(int16_t cx, int16_t cy, int16_t r, uint16_t color)
 {
-    char line[24];
+    for (int16_t y = cy - r; y <= cy + r; y++)
+    {
+        for (int16_t x = cx - r; x <= cx + r; x++)
+        {
+            int16_t dx = x - cx;
+            int16_t dy = y - cy;
 
-    /* Arrow: clear its area, then draw a shaft and two head lines */
-    ILI9341_FillRect(ARROW_CX - ARROW_LEN - 6, ARROW_CY - ARROW_LEN - 6,
-                     2 * ARROW_LEN + 12, 2 * ARROW_LEN + 12, ILI9341_BLACK);
+            if (x >= 0 && x < ARROW_BOX && y >= 0 && y < ARROW_BOX &&
+                dx * dx + dy * dy <= r * r)
+            {
+                arrowPixels[y * ARROW_BOX + x] = color;
+            }
+        }
+    }
+}
+
+static void ArrowLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1,
+                      int16_t r, uint16_t color)
+{
+    int16_t dx = (x1 > x0) ? (x1 - x0) : (x0 - x1);
+    int16_t dy = (y1 > y0) ? (y0 - y1) : (y1 - y0);
+    int16_t sx = (x0 < x1) ? 1 : -1;
+    int16_t sy = (y0 < y1) ? 1 : -1;
+    int16_t err = dx + dy;
+
+    while (1)
+    {
+        ArrowStamp(x0, y0, r, color);
+
+        if (x0 == x1 && y0 == y1)
+        {
+            break;
+        }
+
+        int16_t e2 = 2 * err;
+
+        if (e2 >= dy) { err += dy; x0 += sx; }
+        if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+}
+
+static void DrawFindingArrow(void)
+{
+    uint16_t color = SWAP_BYTES(ILI9341_CYAN);
+
+    memset(arrowPixels, 0, sizeof(arrowPixels));
 
     float a  = findAngle * 3.14159265f / 180.0f;
     float dx = sinf(a);
     float dy = -cosf(a);
 
-    int16_t tipX  = ARROW_CX + (int16_t)(dx * ARROW_LEN);
-    int16_t tipY  = ARROW_CY + (int16_t)(dy * ARROW_LEN);
-    int16_t tailX = ARROW_CX - (int16_t)(dx * ARROW_LEN);
-    int16_t tailY = ARROW_CY - (int16_t)(dy * ARROW_LEN);
+    int16_t tipX  = ARROW_HALF + (int16_t)roundf(dx * ARROW_LEN);
+    int16_t tipY  = ARROW_HALF + (int16_t)roundf(dy * ARROW_LEN);
+    int16_t tailX = ARROW_HALF - (int16_t)roundf(dx * ARROW_LEN);
+    int16_t tailY = ARROW_HALF - (int16_t)roundf(dy * ARROW_LEN);
 
-    ILI9341_DrawThickLine(tailX, tailY, tipX, tipY, 2, ILI9341_CYAN);
+    ArrowLine(tailX, tailY, tipX, tipY, 2, color);
 
     for (int16_t side = -1; side <= 1; side += 2)
     {
         float h = a + 3.14159265f + side * 0.5f;
 
-        ILI9341_DrawThickLine(tipX, tipY,
-                              tipX + (int16_t)(sinf(h) * 18),
-                              tipY - (int16_t)(cosf(h) * 18),
-                              2, ILI9341_CYAN);
+        ArrowLine(tipX, tipY,
+                  tipX + (int16_t)roundf(sinf(h) * 18),
+                  tipY - (int16_t)roundf(cosf(h) * 18),
+                  2, color);
     }
 
-    /* Distance */
+    ILI9341_DrawImage(ARROW_CX - ARROW_HALF, ARROW_CY - ARROW_HALF,
+                      ARROW_BOX, ARROW_BOX, arrowPixels);
+}
+
+static void DrawFindingText(void)
+{
+    char line[24];
+
     ILI9341_FillRect(0, 140, ILI9341_WIDTH, 22, ILI9341_BLACK);
     snprintf(line, sizeof(line), "%u.%u FT", findDistance / 10, findDistance % 10);
     DrawCenteredText(140, line, ILI9341_WHITE, 3);
 
-    /* Signal / confidence level */
-    ILI9341_FillRect(0, 170, ILI9341_WIDTH, 16, ILI9341_BLACK);
-    snprintf(line, sizeof(line), "SIGNAL: %u%%", findSignal);
-    DrawCenteredText(170, line, ILI9341_LIGHTGRAY, 2);
 }
 
+static void DrawFindingInfo(void)
+{
+    DrawFindingArrow();
+    DrawFindingText();
+}
 
 static void DrawFinding(void)
 {
@@ -418,13 +398,6 @@ static void DrawFinding(void)
     UI_DrawButton(&btnCancel);
 }
 
-
-/* ===========================================================
- * Screen: List (View / Edit)
- * ===========================================================
- */
-
-/* Button for the n-th row of the list */
 static UI_Button ListRow(int16_t n)
 {
     UI_Button row = { 4, 44 + n * 38, 312, 34, "", ILI9341_DARKGRAY };
@@ -432,14 +405,12 @@ static UI_Button ListRow(int16_t n)
     return row;
 }
 
-
 static void DrawList(void)
 {
     char filterLabel[32];
 
     ILI9341_FillScreen(ILI9341_BLACK);
 
-    /* Filter box at the top; tap it to type */
     if (filterText[0] == '\0')
     {
         snprintf(filterLabel, sizeof(filterLabel), "SEARCH...");
@@ -455,7 +426,6 @@ static void DrawList(void)
 
     UI_DrawButton(&btnListBack);
 
-    /* Matching items */
     if (FindMatch(filterText, 0) < 0)
     {
         DrawCenteredText(110, "NO MATCH", ILI9341_LIGHTGRAY, 2);
@@ -476,12 +446,6 @@ static void DrawList(void)
         UI_DrawButton(&row);
     }
 }
-
-
-/* ===========================================================
- * Screen: Details
- * ===========================================================
- */
 
 static void DrawDetails(void)
 {
@@ -526,12 +490,6 @@ static void DrawDetails(void)
     }
 }
 
-
-/* ===========================================================
- * Navigation
- * ===========================================================
- */
-
 static void ShowScreen(Screen screen)
 {
     currentScreen = screen;
@@ -546,7 +504,6 @@ static void ShowScreen(Screen screen)
     }
 }
 
-
 static void OpenKeyboard(KeyboardMode mode)
 {
     keyboardMode    = mode;
@@ -556,7 +513,6 @@ static void OpenKeyboard(KeyboardMode mode)
     ShowScreen(SCREEN_KEYBOARD);
 }
 
-
 static void OpenFinding(int16_t index)
 {
     selectedItem = index;
@@ -565,7 +521,6 @@ static void OpenFinding(int16_t index)
     ShowScreen(SCREEN_FINDING);
 }
 
-
 static void OpenDetails(int16_t index)
 {
     selectedItem = index;
@@ -573,12 +528,6 @@ static void OpenDetails(int16_t index)
 
     ShowScreen(SCREEN_DETAILS);
 }
-
-
-/* ===========================================================
- * Touch handling, one function per screen
- * ===========================================================
- */
 
 static void OnPressHome(int16_t x, int16_t y)
 {
@@ -600,8 +549,6 @@ static void OnPressHome(int16_t x, int16_t y)
     }
 }
 
-
-/* Enter/GO was pressed on the keyboard screen */
 static void OnKeyboardEnter(void)
 {
     switch (keyboardMode)
@@ -632,8 +579,6 @@ static void OnKeyboardEnter(void)
     }
 }
 
-
-/* Back was pressed on the keyboard screen */
 static void OnKeyboardBack(void)
 {
     switch (keyboardMode)
@@ -643,7 +588,6 @@ static void OnKeyboardBack(void)
         case KB_RENAME: ShowScreen(SCREEN_DETAILS); break;
     }
 }
-
 
 static void OnPressKeyboard(int16_t x, int16_t y)
 {
@@ -682,7 +626,6 @@ static void OnPressKeyboard(int16_t x, int16_t y)
     }
     else if (keyboardMode != KB_RENAME && inputText[0] != '\0')
     {
-        /* Tapping a suggestion */
         for (int16_t n = 0; n < MAX_SUGGESTIONS; n++)
         {
             int16_t index = FindMatch(inputText, n);
@@ -703,7 +646,6 @@ static void OnPressKeyboard(int16_t x, int16_t y)
     }
 }
 
-
 static void OnPressFinding(int16_t x, int16_t y)
 {
     if (UI_ButtonContains(&btnCancel, x, y))
@@ -711,7 +653,6 @@ static void OnPressFinding(int16_t x, int16_t y)
         ShowScreen(SCREEN_HOME);
     }
 }
-
 
 static void OnPressList(int16_t x, int16_t y)
 {
@@ -740,7 +681,6 @@ static void OnPressList(int16_t x, int16_t y)
     }
 }
 
-
 static void OnPressDetails(int16_t x, int16_t y)
 {
     if (UI_ButtonContains(&btnDetailsBack, x, y))
@@ -752,12 +692,6 @@ static void OnPressDetails(int16_t x, int16_t y)
         OpenKeyboard(KB_RENAME);
     }
 }
-
-
-/* ===========================================================
- * Public functions
- * ===========================================================
- */
 
 HAL_StatusTypeDef Scanner_Init(void)
 {
@@ -773,7 +707,6 @@ HAL_StatusTypeDef Scanner_Init(void)
     return HAL_OK;
 }
 
-
 void Scanner_Update(void)
 {
     int16_t x;
@@ -781,7 +714,6 @@ void Scanner_Update(void)
 
     if (FT6206_GetScreenTouch(&x, &y))
     {
-        /* Only react when the finger first touches down */
         if (!wasTouched)
         {
             switch (currentScreen)
@@ -804,25 +736,29 @@ void Scanner_Update(void)
     HAL_Delay(10);
 }
 
-
 void Scanner_SetFindingInfo(int16_t angle_deg, uint16_t distance_tenths,
                             uint8_t signal_pct)
 {
+    uint8_t arrowChanged = (angle_deg != findAngle);
+    uint8_t textChanged  = (distance_tenths != findDistance || signal_pct != findSignal);
+
     findAngle    = angle_deg;
     findDistance = distance_tenths;
     findSignal   = signal_pct;
 
     if (currentScreen == SCREEN_FINDING)
     {
-        DrawFindingInfo();
+        if (arrowChanged)
+        {
+            DrawFindingArrow();
+        }
+
+        if (textChanged)
+        {
+            DrawFindingText();
+        }
     }
 }
-
-
-/* ===========================================================
- * Button helpers
- * ===========================================================
- */
 
 void UI_DrawButton(const UI_Button *button)
 {
@@ -830,7 +766,6 @@ void UI_DrawButton(const UI_Button *button)
 
     ILI9341_FillRect(button->x, button->y, button->w, button->h, button->color);
 
-    /* Center the label */
     int16_t textWidth  = TextWidth(button->label, scale);
     int16_t textHeight = 7 * scale;
 
@@ -842,7 +777,6 @@ void UI_DrawButton(const UI_Button *button)
         scale
     );
 }
-
 
 uint8_t UI_ButtonContains(const UI_Button *button, int16_t x, int16_t y)
 {

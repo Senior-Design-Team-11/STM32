@@ -39,6 +39,8 @@ void ILI9341_DrawPixel(int16_t x, int16_t y, uint16_t color);
 void ILI9341_FillCircle(int16_t x0, int16_t y0, int16_t r, uint16_t color);
 void ILI9341_DrawThickLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1,
                            int16_t r, uint16_t color);
+void ILI9341_DrawImage(int16_t x, int16_t y, int16_t w, int16_t h,
+                       const uint16_t *pixels);
 void ILI9341_DrawString(int16_t x, int16_t y, const char *text,
                         uint16_t color, uint8_t scale);
 

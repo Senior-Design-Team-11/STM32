@@ -410,6 +410,35 @@ void ILI9341_DrawThickLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1,
 
 
 /* -----------------------------------------------------------
+ * Copy a block of pixels to the screen in one SPI transfer.
+ *
+ * pixels holds w x h RGB565 colors, row by row, with the two
+ * bytes of each color already swapped into the order the
+ * display expects (high byte first).
+ *
+ * w * h must be 32767 pixels or less.
+ * -----------------------------------------------------------
+ */
+
+void ILI9341_DrawImage(int16_t x, int16_t y, int16_t w, int16_t h,
+                       const uint16_t *pixels)
+{
+    if (x < 0 || y < 0 || x + w > ILI9341_WIDTH || y + h > ILI9341_HEIGHT)
+    {
+        return;
+    }
+
+    TFT_Select();
+
+    ILI9341_SetAddressWindow(x, y, x + w - 1, y + h - 1);
+
+    TFT_WriteDataBuffer((uint8_t *)pixels, (uint16_t)((uint32_t)w * h * 2));
+
+    TFT_Deselect();
+}
+
+
+/* -----------------------------------------------------------
  * 5x7 font
  *
  * Each character is 7 rows; each row uses the low 5 bits,

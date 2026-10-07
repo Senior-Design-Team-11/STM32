@@ -12,8 +12,15 @@
  */
 #define POINTFINDER_TEST_BEARING  0.0f
 
-/* How often to update the arrow, in milliseconds */
-#define POINTFINDER_UPDATE_MS     100
+/* How often to read the IMU and move the arrow, in milliseconds */
+#define POINTFINDER_UPDATE_MS     20
+
+/*
+ * How far the arrow moves toward the new heading on each
+ * update, from 0 to 1. 1 = jump straight there (no smoothing).
+ * Smaller = smoother, but the arrow takes longer to catch up.
+ */
+#define POINTFINDER_SMOOTHING     0.3f
 
 /*
  * Start the BNO055. Call once after Scanner_Init().
