@@ -83,13 +83,7 @@ static uint8_t  findSignal   = 80; //TODO: maybe get rid of this?
 static uint8_t wasTouched = 0;
 
 
-/* ===========================================================
- * Layout
- *
- * The screen is 320 x 240 (landscape). (0, 0) is the top-left.
- * ===========================================================
- */
-
+//320 x 240 
 /* Home screen */
 static const UI_Button btnSearch = {  60,  70, 200, 45, "SEARCH", ILI9341_BLUE };
 static const UI_Button btnEdit   = {  60, 125, 200, 45, "EDIT",   ILI9341_BLUE };
@@ -130,10 +124,10 @@ static const UI_Button keyLetters = { 240, KEYBOARD_Y + 3 * KEY_H,  80, KEY_H, "
 #define ARROW_LEN     40
 
 /*
- * The arrow is drawn into this square buffer in RAM first, then
- * sent to the screen in one go, so the old arrow never gets
- * erased to black on screen (no flicker).
- * ARROW_HALF leaves room for the line thickness.
+ The arrow is drawn into this square buffer in RAM first, then
+ sent to the screen in one go, so the old arrow never gets
+ erased to black on screen (no flicker).
+ ARROW_HALF leaves room for the line thickness.
  */
 #define ARROW_HALF    (ARROW_LEN + 4)
 #define ARROW_BOX     (2 * ARROW_HALF + 1)
@@ -151,12 +145,6 @@ static const UI_Button btnListBack = { 240,  4,  76, 32, "BACK", ILI9341_RED };
 /* Details screen */
 static const UI_Button btnDetailsBack = {   4, 196, 150, 40, "BACK",      ILI9341_RED }; //bck bttn 
 static const UI_Button btnEditName    = { 166, 196, 150, 40, "EDIT NAME", ILI9341_BLUE }; //edit nm 
-
-
-/* ===========================================================
- * Small helpers
- * ===========================================================
- */
 
 /* Width in pixels of text drawn at the given scale */
 static int16_t TextWidth(const char *text, uint8_t scale)
@@ -213,11 +201,7 @@ static void DrawTextField(const UI_Button *field, const char *text)
 }
 
 
-/* ===========================================================
- * Screen: Home
- * ===========================================================
- */
-
+//screen home
 static void DrawHome(void)
 {
     ILI9341_FillScreen(ILI9341_BLACK);
@@ -229,11 +213,7 @@ static void DrawHome(void)
     UI_DrawButton(&btnView);
 }
 
-
-/* ===========================================================
- * Screen: Keyboard (Search, View/Edit filter, Rename)
- * ===========================================================
- */
+ //Screen: Keyboard (Search, View/Edit filter, Rename)
 
 //math for what the x value of keyboard should start at so that it is centered 
 static int16_t KeyRowX(int16_t row, const char *keys)
@@ -509,12 +489,7 @@ static void DrawFinding(void)
 }
 
 
-/* ===========================================================
- * Screen: List (View / Edit)
- * ===========================================================
- */
-
-/* Button for the n-th row of the list */
+//screen view and edit 
 static UI_Button ListRow(int16_t n)
 {
     UI_Button row = { 4, 44 + n * 38, 312, 34, "", ILI9341_DARKGRAY };
@@ -568,10 +543,7 @@ static void DrawList(void)
 }
 
 
-/* ===========================================================
- * Screen: Details
- * ===========================================================
- */
+//screen funcs 
 
 static void DrawDetails(void)
 {
@@ -616,12 +588,7 @@ static void DrawDetails(void)
     }
 }
 
-
-/* ===========================================================
- * Navigation
- * ===========================================================
- */
-
+//navigation 
 static void ShowScreen(Screen screen)
 {
     currentScreen = screen;
@@ -664,11 +631,6 @@ static void OpenDetails(int16_t index)
     ShowScreen(SCREEN_DETAILS);
 }
 
-
-/* ===========================================================
- * Touch handling, one function per screen
- * ===========================================================
- */
 
 static void OnPressHome(int16_t x, int16_t y)
 {
@@ -843,12 +805,6 @@ static void OnPressDetails(int16_t x, int16_t y)
     }
 }
 
-
-/* ===========================================================
- * Public functions
- * ===========================================================
- */
-
 HAL_StatusTypeDef Scanner_Init(void)
 {
     if (FT6206_Init() != HAL_OK)
@@ -920,11 +876,7 @@ void Scanner_SetFindingInfo(int16_t angle_deg, uint16_t distance_tenths,
     }
 }
 
-
-/* ===========================================================
- * Button helpers
- * ===========================================================
- */
+//button helpers fun 
 
 void UI_DrawButton(const UI_Button *button)
 {
