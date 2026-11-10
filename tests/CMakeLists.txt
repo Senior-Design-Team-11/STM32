@@ -1,0 +1,73 @@
+# Laptop test build (native compiler, not the ARM toolchain).
+# Builds the pure-logic code (Core/Src/dsp, protocol, loc) plus CMSIS-DSP from
+# source, and runs every tests/test_*.c as a separate test.
+#
+# Run it with: tests/run_tests.sh
+
+cmake_minimum_required(VERSION 3.22)
+project(ctrlf_host_tests C)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Debug)
+endif()
+
+set(REPO_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/..)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)   # lets clangd understand tests/ (see .clangd)
+
+option(CTRLF_SANITIZE "Build tests with AddressSanitizer + UBSan (catches memory bugs)" ON)
+if(CTRLF_SANITIZE)
+    set(SANITIZE_FLAGS -fsanitize=address,undefined -fno-omit-frame-pointer)
+endif()
+
+enable_testing()
+
+# ---- CMSIS-DSP, built from source in plain C --------------------------------
+# ARM_MATH_CM0 selects the library's portable C code paths. host/ comes first on
+# the include path so its core_cm0.h stand-in replaces the real CMSIS core header.
+file(GLOB CMSIS_DSP_HOST_SRC CONFIGURE_DEPENDS
+     ${REPO_ROOT}/ThirdParty/CMSIS-DSP/Source/*/*.c)
+add_library(cmsis_dsp_host STATIC
+    ${CMSIS_DSP_HOST_SRC}
+    host/arm_bitreversal_host.c)
+# SYSTEM: don't show warnings from the vendor headers in our builds.
+target_include_directories(cmsis_dsp_host SYSTEM PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/host
+    ${REPO_ROOT}/ThirdParty/CMSIS-DSP/Include)
+target_compile_definitions(cmsis_dsp_host PUBLIC ARM_MATH_CM0 HOST_BUILD)
+target_compile_options(cmsis_dsp_host PRIVATE -w)   # vendor code: silence warnings
+target_link_libraries(cmsis_dsp_host PUBLIC m)
+
+# ---- Our pure-logic code (no HAL allowed in these folders) ------------------
+set(LOGIC_AREAS dsp protocol loc)
+set(LOGIC_SOURCES "")
+set(LOGIC_INCLUDE_DIRS "")
+foreach(area IN LISTS LOGIC_AREAS)
+    file(GLOB area_src CONFIGURE_DEPENDS ${REPO_ROOT}/Core/Src/${area}/*.c)
+    list(APPEND LOGIC_SOURCES ${area_src})
+    list(APPEND LOGIC_INCLUDE_DIRS ${REPO_ROOT}/Core/Inc/${area})
+endforeach()
+
+if(LOGIC_SOURCES)
+    add_library(ctrlf_logic STATIC ${LOGIC_SOURCES})
+    set(LOGIC_SCOPE PUBLIC)
+    target_compile_options(ctrlf_logic PRIVATE -Wall -Wextra ${SANITIZE_FLAGS})
+else()
+    add_library(ctrlf_logic INTERFACE)   # no logic code yet
+    set(LOGIC_SCOPE INTERFACE)
+endif()
+target_include_directories(ctrlf_logic ${LOGIC_SCOPE} ${LOGIC_INCLUDE_DIRS})
+target_link_libraries(ctrlf_logic ${LOGIC_SCOPE} cmsis_dsp_host)
+
+# ---- One executable per tests/test_*.c --------------------------------------
+file(GLOB TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/test_*.c)
+foreach(test_src IN LISTS TEST_SOURCES)
+    get_filename_component(test_name ${test_src} NAME_WE)
+    add_executable(${test_name} ${test_src})
+    target_include_directories(${test_name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_compile_options(${test_name} PRIVATE -Wall -Wextra ${SANITIZE_FLAGS})
+    target_link_options(${test_name} PRIVATE ${SANITIZE_FLAGS})
+    target_link_libraries(${test_name} PRIVATE ctrlf_logic)
+    add_test(NAME ${test_name} COMMAND ${test_name})
+endforeach()
