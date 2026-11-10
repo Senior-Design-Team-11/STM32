@@ -52,6 +52,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Core/Src/bno055.c
     Core/Src/pointfinder.c
     Core/Src/imu_point_finder.c
+    Core/Src/scanner_hw.c
 )
 
 # Add include paths
