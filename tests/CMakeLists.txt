@@ -60,6 +60,13 @@ endif()
 target_include_directories(ctrlf_logic ${LOGIC_SCOPE} ${LOGIC_INCLUDE_DIRS})
 target_link_libraries(ctrlf_logic ${LOGIC_SCOPE} cmsis_dsp_host)
 
+# ---- Test-only helpers (tests/support): fake receiver signal, etc. ----------
+file(GLOB TEST_SUPPORT_SRC CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/support/*.c)
+add_library(test_support STATIC ${TEST_SUPPORT_SRC})
+target_include_directories(test_support PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/support)
+target_compile_options(test_support PRIVATE -Wall -Wextra ${SANITIZE_FLAGS})
+target_link_libraries(test_support PUBLIC ctrlf_logic)
+
 # ---- One executable per tests/test_*.c --------------------------------------
 file(GLOB TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/test_*.c)
 foreach(test_src IN LISTS TEST_SOURCES)
@@ -68,6 +75,6 @@ foreach(test_src IN LISTS TEST_SOURCES)
     target_include_directories(${test_name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     target_compile_options(${test_name} PRIVATE -Wall -Wextra ${SANITIZE_FLAGS})
     target_link_options(${test_name} PRIVATE ${SANITIZE_FLAGS})
-    target_link_libraries(${test_name} PRIVATE ctrlf_logic)
+    target_link_libraries(${test_name} PRIVATE test_support ctrlf_logic)
     add_test(NAME ${test_name} COMMAND ${test_name})
 endforeach()
