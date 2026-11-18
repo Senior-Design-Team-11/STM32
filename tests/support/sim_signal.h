@@ -76,6 +76,29 @@ double sim_volts_per_lsb(const sim_cfg_t *cfg);
 
 /* Small deterministic random source for tests. */
 typedef struct { uint32_t s; } sim_rng_t;
+
+/*
+ * Full sweep: one config per channel, as if the scanner hopped through them.
+ * Each channel gets its own frequency, a new random leakage (and the hop spike
+ * from the previous channel's leakage), random blink timing and its own noise.
+ * The dwell length covers settle + measure time (CTRLF_HOP_DWELL_MS).
+ */
+typedef struct {
+    sim_cfg_t base;
+    sim_rng_t rng;
+    double    leak_i, leak_q;   /* leakage on the previous channel */
+    double    leak_min_v, leak_max_v;
+} sim_sweep_t;
+
+void sim_sweep_init(sim_sweep_t *sw, const sim_cfg_t *base, uint32_t seed);
+/* Config for channel index ch (0 .. CTRLF_NUM_CHANNELS-1), visited next. */
+void sim_sweep_channel(sim_sweep_t *sw, uint32_t ch, sim_cfg_t *out);
+/* Channel index -> frequency (CTRLF_CH0_HZ + ch * CTRLF_CH_SPACING_HZ). */
+double sim_channel_hz(uint32_t ch);
+
+/* Separate I/Q arrays -> interleaved I0,Q0,I1,Q1,... (what the DMA delivers). */
+void sim_interleave(const int16_t *i, const int16_t *q, uint32_t n, int16_t *iq);
+
 void   sim_rng_seed(sim_rng_t *r, uint32_t seed);
 double sim_rng_uniform(sim_rng_t *r);   /* [0, 1) */
 double sim_rng_normal(sim_rng_t *r);    /* mean 0, std 1 */

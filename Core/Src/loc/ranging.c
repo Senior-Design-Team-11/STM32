@@ -23,7 +23,7 @@ void ranging_default_cfg(ranging_cfg_t *cfg)
     cfg->tau_min_s         = 0.0f;
     cfg->tau_max_s         = 0.75f / (float)CTRLF_CH_SPACING_HZ;   /* 1.5 us */
     cfg->tau_step_s        = 2.0e-9f;    /* main lobe is ~1/24.5 MHz = 40 ns wide */
-    cfg->cal_delay_s       = 0.0f;       /* PLACEHOLDER: measure on the bench */
+    cfg->cal_delay_s       = CTRLF_RANGE_CAL_DELAY_S;   /* PLACEHOLDER: bench calibration */
     cfg->outlier_rad       = 0.8f;       /* ~45 deg */
     cfg->min_points        = 10u;
     cfg->min_keep_frac     = 0.6f;

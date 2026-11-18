@@ -74,4 +74,22 @@ typedef enum {
 /* Mark the tag lost if no valid measurement for this long (requirement TIDR 6.3). */
 #define CTRLF_LOST_TIMEOUT_MS        1000u
 
+/* ---- Receiver analog path (from the RF PCB) ---------------------------- */
+/* AC coupling into the THS4552: 100 nF + 1 kOhm, first-order high-pass.
+ * The schematic marks it "HP provisional": update if the parts change. */
+#define CTRLF_RX_HPF_HZ              1591.5f                 /* 1 / (2*pi*1k*100n) */
+#define CTRLF_ADC_FS_V               2.5f                    /* AD7380 +/- full scale (internal ref) */
+
+/* ---- DSP tuning: ALL PLACEHOLDERS, retune from real captures ------------
+ * Every value here is a starting guess, picked so the simulator tests pass
+ * with margin. The tuning list in tools/README.md says how to set each one
+ * from real data. */
+#define CTRLF_DSP_CLIP_CODE          32000                   /* |ADC code| >= this counts as clipped */
+#define CTRLF_DSP_DETECT_MIN_SNR     10.0f                   /* Stage 5: tone "present" threshold (linear) */
+#define CTRLF_DSP_HARM_MIN_FRAC      0.06f                   /* Stage 5: 2nd harmonic SNR >= this * tone SNR */
+#define CTRLF_DSP_MEAS_MIN_SNR       3.0f                    /* Stage 6: below this, channel weight = 0 */
+#define CTRLF_DSP_MEAS_SNR_CAP       1000.0f                 /* Stage 6: weight never above this */
+#define CTRLF_DSP_SIGN_MIN_MARGIN    0.25f                   /* Stage 6: 180 deg choice must be at least this clear */
+#define CTRLF_RANGE_CAL_DELAY_S      0.0f                    /* Stage 7: scanner internal delay (bench calibration) */
+
 #endif /* CTRLF_PARAMS_H */
