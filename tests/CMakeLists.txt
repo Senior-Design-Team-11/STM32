@@ -78,3 +78,19 @@ foreach(test_src IN LISTS TEST_SOURCES)
     target_link_libraries(${test_name} PRIVATE test_support ctrlf_logic)
     add_test(NAME ${test_name} COMMAND ${test_name})
 endforeach()
+
+# ---- Laptop tools (tools/*.c): capture replay and simulated captures --------
+# Built next to the tests: build/host-tests/ctrlf_replay, ctrlf_simcap.
+foreach(tool replay simcap)
+    add_executable(ctrlf_${tool} ${REPO_ROOT}/tools/${tool}.c)
+    target_compile_options(ctrlf_${tool} PRIVATE -Wall -Wextra ${SANITIZE_FLAGS})
+    target_link_options(ctrlf_${tool} PRIVATE ${SANITIZE_FLAGS})
+    target_link_libraries(ctrlf_${tool} PRIVATE test_support ctrlf_logic)
+endforeach()
+
+# Smoke test of the whole capture path: simulate a capture file, replay it
+# through the DSP, and check the distance that comes out.
+add_test(NAME tools_simcap_replay
+         COMMAND sh -c "$<TARGET_FILE:ctrlf_simcap> smoke.bin --range 4.2 --sweeps 2 \
+                     && $<TARGET_FILE:ctrlf_replay> smoke.bin --cal-ns 50 --expect-range 4.2 --tol 0.05"
+         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})

@@ -4,6 +4,6 @@ CompileFlags:
 ---
 
 If:
-  PathMatch: tests/.*
+  PathMatch: (tests|tools)/.*
 CompileFlags:
   CompilationDatabase: build/host-tests

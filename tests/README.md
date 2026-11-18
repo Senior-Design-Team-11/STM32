@@ -20,6 +20,23 @@ extension. Output goes to `build/host-tests/`.
 - **CMSIS-DSP**, compiled from source in plain C (see below).
 - **One test program per `tests/test_*.c` file.** To add a test, create
   `tests/test_<thing>.c` with a `main()`. It's picked up automatically.
+- **Test helpers in `tests/support/`**, linked into every test: the I/Q
+  simulator (`sim_signal.c`) and `sim_pipe.c` (simulate a channel and run Stage 4).
+- **The laptop tools in `tools/`** (`ctrlf_replay`, `ctrlf_simcap`), plus a smoke
+  test that simulates a capture file and replays it. See `tools/README.md`.
+
+## What's tested
+
+| Test | Covers |
+|---|---|
+| `test_sim_signal` | The simulator matches the hardware spec (tone shape, filter, noise, ADC). |
+| `test_dsp_frontend` | Stage 4: settle/blank discard, clipping, filter shape, block-size independence. |
+| `test_dsp_detect` | Stage 5: finds the tone with clock error, rejects noise and plain sine waves. |
+| `test_dsp_measure` | Stage 6: full phase incl. the 180° choice, amplitude, honest SNR, weight rules. |
+| `test_ranging` | Stage 7: distance, uncertainty, outliers, missing channels, no-tag rejection. |
+| `test_pipeline` | Raw samples for a 50-channel sweep through Stages 4–7 to a distance. |
+| `test_protocol` | CRC-16, Manchester, command/reply frames (every 1-bit error caught), capture format. |
+| `tools_simcap_replay` | Simulated capture file -> replay tool -> expected distance. |
 
 Tests are built with AddressSanitizer and UBSan, so out-of-bounds writes and
 similar bugs fail loudly. Turn that off with `-DCTRLF_SANITIZE=OFF` if needed.
