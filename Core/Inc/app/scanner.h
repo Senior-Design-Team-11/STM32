@@ -4,7 +4,7 @@
 #include "main.h"
 
 /* Name shown at the top of the home screen */
-#define SCANNER_PROJECT_NAME  "CRTL+F"
+#define SCANNER_PROJECT_NAME  "CTRL+RF"
 
 /* A rectangular on-screen button */
 typedef struct

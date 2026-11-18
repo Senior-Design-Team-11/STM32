@@ -64,4 +64,45 @@ static inline uint8_t ScannerHW_PllLocked(void)
     return HAL_GPIO_ReadPin(PLL_LOCK_GPIO_Port, PLL_LOCK_Pin) == GPIO_PIN_SET;
 }
 
+/* ---- Emergency RF shutdown --------------------------------------------
+ * Drive one pin low and make it an output, using registers only. The pin is
+ * set low before switching to output mode, so it never glitches high. Also
+ * enables the port clock, so it works even if the fault happened before
+ * MX_GPIO_Init() ran.
+ */
+static inline __attribute__((always_inline)) void ScannerHW_ForcePinLow(GPIO_TypeDef *port, uint16_t pin)
+{
+    const uint32_t port_index = ((uint32_t)port - GPIOA_BASE) / (GPIOB_BASE - GPIOA_BASE);
+    const uint32_t n = (uint32_t)__builtin_ctz(pin);
+
+    RCC->AHB1ENR |= (1u << port_index);
+    (void)RCC->AHB1ENR;                                   /* let the clock enable take effect */
+    port->BSRR  = (uint32_t)pin << 16;                    /* output latch low */
+    port->MODER = (port->MODER & ~(3u << (2u * n))) | (1u << (2u * n));   /* general-purpose output */
+}
+
+/*
+ * Turn the transmitter off right now: amplifier bias, then amplifier supply,
+ * then the synthesizer. Register-only and inline, so it is safe to call
+ * first thing in any fault handler, even with a broken stack or HAL state.
+ */
+static inline __attribute__((always_inline)) void ScannerHW_RfEmergencyOff(void)
+{
+    ScannerHW_ForcePinLow(PA_VEN_GPIO_Port, PA_VEN_Pin);
+    ScannerHW_ForcePinLow(PA_EN_GPIO_Port,  PA_EN_Pin);
+    ScannerHW_ForcePinLow(PLL_CE_GPIO_Port, PLL_CE_Pin);
+}
+
+/* Blink pattern for ScannerHW_FaultHalt(): which kind of stop happened. */
+typedef enum {
+    SCANNER_HALT_ERROR = 0,   /* Error_Handler(): slow blink */
+    SCANNER_HALT_FAULT = 1    /* CPU fault (HardFault, BusFault, ...): fast blink */
+} ScannerHW_HaltReason;
+
+/*
+ * Stop for good: RF off, interrupts off, then blink DBG_LED1 forever.
+ * Doesn't use HAL_Delay (SysTick can't run inside a fault handler).
+ */
+void ScannerHW_FaultHalt(ScannerHW_HaltReason reason) __attribute__((noreturn));
+
 #endif

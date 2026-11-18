@@ -21,6 +21,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include <stdio.h>
 #include "scanner_hw.h"
 #include "ili9341.h"
 #include "display_tests.h"
@@ -126,8 +127,22 @@ int main(void)
     Error_Handler();
   }
   ILI9341_Init();
-  Scanner_Init();
-  PointFinder_Init();
+
+  if (Scanner_Init() != HAL_OK)
+  {
+    /* Touch controller missing: Scanner_Init() already drew an error on screen.
+       The UI can't work without touch, so stop here with the radio off. */
+    printf("Scanner_Init failed: touch controller not found.\r\n");
+    Error_Handler();
+  }
+
+  if (PointFinder_Init() != HAL_OK)
+  {
+    /* IMU missing: menus still work, but the arrow can't follow the heading.
+       PointFinder already disables itself; DBG_LED2 on = running without IMU. */
+    printf("PointFinder_Init failed: running without IMU.\r\n");
+    HAL_GPIO_WritePin(DBG_LED2_GPIO_Port, DBG_LED2_Pin, GPIO_PIN_SET);
+  }
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -648,11 +663,8 @@ void MPU_Config(void)
 void Error_Handler(void)
 {
   /* USER CODE BEGIN Error_Handler_Debug */
-  /* User can add his own implementation to report the HAL error return state */
-  __disable_irq();
-  while (1)
-  {
-  }
+  /* RF off first, then slow-blink DBG_LED1 forever. Never returns. */
+  ScannerHW_FaultHalt(SCANNER_HALT_ERROR);
   /* USER CODE END Error_Handler_Debug */
 }
 #ifdef USE_FULL_ASSERT

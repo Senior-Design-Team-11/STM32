@@ -109,6 +109,20 @@ void TIM6_DAC_IRQHandler(void)
     if (TIM6->SR & TIM_SR_UIF) { TIM6->SR = ~TIM_SR_UIF; ScannerHW_OnChipTick(); }
 }
 
+void ScannerHW_FaultHalt(ScannerHW_HaltReason reason)
+{
+    ScannerHW_RfEmergencyOff();
+    __disable_irq();
+
+    /* Rough busy-wait: the CPU may be at 16 or 216 MHz here, so the rate varies. */
+    const uint32_t half_period = (reason == SCANNER_HALT_FAULT) ? 400000u : 2000000u;
+    ScannerHW_ForcePinLow(DBG_LED1_GPIO_Port, DBG_LED1_Pin);
+    for (;;) {
+        DBG_LED1_GPIO_Port->ODR ^= DBG_LED1_Pin;
+        for (volatile uint32_t i = 0; i < half_period; i++) { }
+    }
+}
+
 HAL_StatusTypeDef ScannerHW_Init(void)
 {
     /* RF safe state, regardless of what ran before: PA off, PLL disabled, latches idle, ADC deselected */

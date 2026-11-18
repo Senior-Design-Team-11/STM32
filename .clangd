@@ -1,7 +1,8 @@
 CompileFlags:
   CompilationDatabase: build/Debug
+
 ---
-# Laptop test build (tests/run_tests.sh creates build/host-tests)
+
 If:
   PathMatch: tests/.*
 CompileFlags:
