@@ -91,5 +91,6 @@ typedef enum {
 #define CTRLF_DSP_MEAS_SNR_CAP       1000.0f                 /* Stage 6: weight never above this */
 #define CTRLF_DSP_SIGN_MIN_MARGIN    0.25f                   /* Stage 6: 180 deg choice must be at least this clear */
 #define CTRLF_RANGE_CAL_DELAY_S      0.0f                    /* Stage 7: scanner internal delay (bench calibration) */
+#define CTRLF_FOUND_RANGE_M          0.5f                    /* Stage 8: closer than this = "found" (requirement 12) */
 
 #endif /* CTRLF_PARAMS_H */

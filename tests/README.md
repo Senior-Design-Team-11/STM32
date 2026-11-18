@@ -34,6 +34,7 @@ extension. Output goes to `build/host-tests/`.
 | `test_dsp_detect` | Stage 5: finds the tone with clock error, rejects noise and plain sine waves. |
 | `test_dsp_measure` | Stage 6: full phase incl. the 180° choice, amplitude, honest SNR, weight rules. |
 | `test_ranging` | Stage 7: distance, uncertainty, outliers, missing channels, no-tag rejection. |
+| `test_loc_track` | Stage 8: bearing from strength vs. heading, range filter, warmer/colder, lost/found. |
 | `test_pipeline` | Raw samples for a 50-channel sweep through Stages 4–7 to a distance. |
 | `test_protocol` | CRC-16, Manchester, command/reply frames (every 1-bit error caught), capture format. |
 | `tools_simcap_replay` | Simulated capture file -> replay tool -> expected distance. |
