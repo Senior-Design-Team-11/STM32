@@ -74,8 +74,7 @@ double sim_volts_per_lsb(const sim_cfg_t *c)
     return c->adc_fs_v / 32768.0;
 }
 
-double sim_round_trip_phase(double freq_hz, double range_m, double sys_delay_s,
-                            double tag_phase_rad)
+double sim_round_trip_phase(double freq_hz, double range_m, double sys_delay_s, double tag_phase_rad)
 {
     const double tau = 2.0 * range_m / SIM_C_M_PER_S + sys_delay_s;
     /* fmod on f*tau first keeps precision: f*tau is ~1000 cycles */
@@ -110,10 +109,9 @@ uint32_t sim_generate(const sim_cfg_t *c, int16_t *i_out, int16_t *q_out)
     const double tag_i = c->tag_amp_v * cos(th);
     const double tag_q = c->tag_amp_v * sin(th);
 
-    /* First-order high-pass: y[n] = alpha * (y[n-1] + x[n] - x[n-1]).
-     * Settled on the previous channel: input was the old leakage, output 0. */
-    const double alpha = (c->hpf_hz > 0.0)
-        ? 1.0 / (1.0 + 2.0 * SIM_PI * c->hpf_hz / c->fs_hz) : 1.0;
+    //First-order high-pass: y[n] = alpha * (y[n-1] + x[n] - x[n-1]) 
+    // Settled on the previous channel: input was the old leakage, output 0
+    const double alpha = (c->hpf_hz > 0.0) ? 1.0 / (1.0 + 2.0 * SIM_PI * c->hpf_hz / c->fs_hz) : 1.0;
     double xi_prev = c->leak_prev_i_v, xq_prev = c->leak_prev_q_v;
     double yi = 0.0, yq = 0.0;
 
@@ -154,48 +152,4 @@ uint32_t sim_generate(const sim_cfg_t *c, int16_t *i_out, int16_t *q_out)
         q_out[k] = quantize(vq, vpl, &clips);
     }
     return clips;
-}
-
-double sim_channel_hz(uint32_t ch)
-{
-    return (double)CTRLF_CH0_HZ + (double)ch * (double)CTRLF_CH_SPACING_HZ;
-}
-
-void sim_sweep_init(sim_sweep_t *sw, const sim_cfg_t *base, uint32_t seed)
-{
-    sw->base = *base;
-    sw->base.n = (uint32_t)(base->fs_hz * CTRLF_HOP_DWELL_MS / 1000.0);
-    sim_rng_seed(&sw->rng, seed);
-    sw->leak_min_v = 0.15;
-    sw->leak_max_v = 0.40;
-    sw->leak_i = base->leak_i_v;
-    sw->leak_q = base->leak_q_v;
-}
-
-void sim_sweep_channel(sim_sweep_t *sw, uint32_t ch, sim_cfg_t *out)
-{
-    *out = sw->base;
-    out->rf_hz = sim_channel_hz(ch);
-
-    /* leakage changes from channel to channel: new size and angle */
-    const double mag = sw->leak_min_v + (sw->leak_max_v - sw->leak_min_v) * sim_rng_uniform(&sw->rng);
-    const double ang = 2.0 * SIM_PI * sim_rng_uniform(&sw->rng);
-    out->leak_prev_i_v = sw->leak_i;
-    out->leak_prev_q_v = sw->leak_q;
-    out->leak_i_v = mag * cos(ang);
-    out->leak_q_v = mag * sin(ang);
-    sw->leak_i = out->leak_i_v;
-    sw->leak_q = out->leak_q_v;
-
-    /* the tag keeps blinking across hops: timing looks random per dwell */
-    out->pilot_t0_s = sim_rng_uniform(&sw->rng) / out->pilot_hz;
-    out->seed = (uint32_t)(sim_rng_uniform(&sw->rng) * 4294967295.0) | 1u;
-}
-
-void sim_interleave(const int16_t *i, const int16_t *q, uint32_t n, int16_t *iq)
-{
-    for (uint32_t k = 0; k < n; k++) {
-        iq[2u * k] = i[k];
-        iq[2u * k + 1u] = q[k];
-    }
 }

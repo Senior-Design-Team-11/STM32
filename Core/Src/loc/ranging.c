@@ -1,6 +1,4 @@
-/*
- * Stage 7: Range. See ranging.h for the idea and the steps.
- */
+//Range 
 #include "ranging.h"
 #include "ctrlf_params.h"
 
@@ -9,29 +7,29 @@
 
 #define C_M_PER_S        299792458.0f
 #define TWO_PI           6.28318530717958647692f
-#define MAX_FIT_ROUNDS   5u   /* outlier rejection: refit at most this many times */
+#define MAX_FIT_ROUNDS   5u   // outlier rejection: refit at most this many times
 
-/* Frequencies are handled as MHz offsets from the middle of the sweep. Absolute
- * frequencies (9e8) times delays would lose too much precision in float. */
+//Frequencies are handled as MHz offsets from the middle of the sweep. 
+// Absolute frequencies (9e8) times delays would lose too much precision in float.
 #define HZ_PER_MHZ       1.0e6f
 
 void ranging_default_cfg(ranging_cfg_t *cfg)
 {
-    /* Unambiguous delay is 1 / channel spacing (2 us at 500 kHz), so the
-     * search window must stay below that. 1.5 us covers ~30 m of range plus
-     * up to ~1.3 us of delay inside the scanner (the SAW filter is the big one). */
+    //Unambiguous delay is 1 / channel spacing (2 us at 500 kHz), so the search window 
+    //must stay below that. 1.5 us covers ~30 m of range plus up to ~1.3 us of delay inside the scanner 
+    // (the SAW filter is the big one).
     cfg->tau_min_s         = 0.0f;
     cfg->tau_max_s         = 0.75f / (float)CTRLF_CH_SPACING_HZ;   /* 1.5 us */
-    cfg->tau_step_s        = 2.0e-9f;    /* main lobe is ~1/24.5 MHz = 40 ns wide */
-    cfg->cal_delay_s       = CTRLF_RANGE_CAL_DELAY_S;   /* PLACEHOLDER: bench calibration */
-    cfg->outlier_rad       = 0.8f;       /* ~45 deg */
+    cfg->tau_step_s        = 2.0e-9f;    //main lobe is ~1/24.5 MHz = 40 ns wide *
+    cfg->cal_delay_s       = 0.0f;       // TODO: measure ltr
+    cfg->outlier_rad       = 0.8f;       // ~45 deg
     cfg->min_points        = 10u;
     cfg->min_keep_frac     = 0.6f;
     cfg->max_resid_rms_rad = 0.5f;
     cfg->max_range_std_m   = 0.5f;
 }
 
-/* Wrap an angle into (-pi, pi]. */
+// Wrap an angle into (-pi, pi)
 static float wrap_pi(float a)
 {
     a = fmodf(a + (TWO_PI / 2.0f), TWO_PI);
@@ -47,8 +45,8 @@ static bool usable(const ranging_point_t *p)
            isfinite(p->phase_rad) && isfinite(p->freq_hz);
 }
 
-/* Move usable points to the front, sorted by frequency. Returns how many.
- * Insertion sort: n <= 64 and usually already almost sorted. */
+//Move usable points to the front, sorted by frequency. Returns how many
+//Insertion sort: n <= 64 and usually already almost sorted
 static uint32_t compact_and_sort(ranging_point_t *pts, uint32_t n)
 {
     uint32_t m = 0;
@@ -69,15 +67,13 @@ static uint32_t compact_and_sort(ranging_point_t *pts, uint32_t n)
     return m;
 }
 
-/*
- * Step 1, coarse search. For each trial delay tau, rotate every reading by
- * +2*pi*x*tau (undoing the slope that delay would cause) and add them up.
- * At the right tau they all point the same way and the sum is largest.
- * Returns the best tau and the sum's angle at that tau (the line's offset).
- *
- * The rotation for each step is applied by multiplying with a fixed phasor,
- * so the inner loop is 4 multiplies per reading instead of a sin/cos.
- */
+//Step 1, coarse search. For each trial delay tau, rotate every reading by
+//+2*pi*x*tau (undoing the slope that delay would cause) and add them up.
+//At the right tau they all point the same way and the sum is largest.
+//Returns the best tau and the sum's angle at that tau (the line's offset).
+//The rotation for each step is applied by multiplying with a fixed phasor,
+//so the inner loop is 4 multiplies per reading instead of a sin/cos.
+ 
 static void coarse_search(const ranging_cfg_t *cfg, const ranging_point_t *pts,
                           const float *x_mhz, uint32_t m,
                           float *tau_best, float *offset_best)
@@ -119,14 +115,14 @@ static void coarse_search(const ranging_cfg_t *cfg, const ranging_point_t *pts,
 }
 
 typedef struct {
-    float a, b;          /* line: phase = a + b * x_mhz */
-    float sw;            /* sum of weights */
-    float swr2;          /* sum of weight * residual^2 */
-    float sxx;           /* sum of weight * (x - mean x)^2 */
-    uint32_t n;          /* points in the fit */
+    float a, b; //line: phase = a + b * x_mhz
+    float sw; //sum of weights
+    float swr2; //sum of weight * residual^2
+    float sxx; //sum of weight * (x - mean x)^2
+    uint32_t n; //points in the fit
 } fit_t;
 
-/* Weighted least-squares line through the kept points' unwrapped phases. */
+//Weighted least-squares line through the kept points' unwrapped phases.
 static bool wls_fit(const ranging_point_t *pts, const float *x, const float *u,
                     const bool *keep, uint32_t m, fit_t *f)
 {
@@ -153,7 +149,7 @@ static bool wls_fit(const ranging_point_t *pts, const float *x, const float *u,
         }
     }
     if (sxx <= 0.0f) {
-        return false;    /* all points at one frequency: no slope */
+        return false;    // all points at one frequency: no slope
     }
     f->b = sxu / sxx;
     f->a = um - f->b * xm;
@@ -179,9 +175,7 @@ static bool cfg_ok(const ranging_cfg_t *c)
            c->outlier_rad > 0.0f;
 }
 
-ranging_status_t ranging_estimate(const ranging_cfg_t *cfg,
-                                  ranging_point_t *pts, uint32_t n,
-                                  ranging_result_t *out)
+ranging_status_t ranging_estimate(const ranging_cfg_t *cfg, ranging_point_t *pts, uint32_t n, ranging_result_t *out)
 {
     if (out == NULL) {
         return RANGING_BAD_INPUT;
@@ -200,20 +194,20 @@ ranging_status_t ranging_estimate(const ranging_cfg_t *cfg,
         return out->status;
     }
 
-    /* x = MHz from the middle of the sweep */
+    // x = MHz from the middle of the sweep
     float x[RANGING_MAX_POINTS];
     const float f_mid = 0.5f * (pts[0].freq_hz + pts[m - 1u].freq_hz);
     for (uint32_t k = 0; k < m; k++) {
         x[k] = (pts[k].freq_hz - f_mid) / HZ_PER_MHZ;
     }
 
-    /* Step 1: coarse line */
+    // Step 1: coarse line 
     float tau0, a0;
     coarse_search(cfg, pts, x, m, &tau0, &a0);
     float a = a0;
     float b = -TWO_PI * tau0 * HZ_PER_MHZ;   /* rad per MHz */
 
-    /* Steps 2-3: unwrap around the current line, fit, drop outliers, repeat */
+    // Steps 2-3: unwrap around the current line, fit, drop outliers, repeat
     float u[RANGING_MAX_POINTS];
     bool keep[RANGING_MAX_POINTS];
     fit_t fit = {0};
@@ -248,8 +242,8 @@ ranging_status_t ranging_estimate(const ranging_cfg_t *cfg,
         return out->status;
     }
 
-    /* Results. Weights are treated as relative (only their ratios matter), so
-     * the noise level comes from the leftover error, not from the weights. */
+    //Results. Weights are treated as relative (only their ratios matter), so
+    //the noise level comes from the leftover error, not from the weights
     const float tau = -b / (TWO_PI * HZ_PER_MHZ);
     const float sigma2 = fit.swr2 / (float)(fit.n - 2u);
     const float b_std = sqrtf(sigma2 / fit.sxx);
@@ -261,7 +255,7 @@ ranging_status_t ranging_estimate(const ranging_cfg_t *cfg,
     out->range_std_m   = 0.5f * C_M_PER_S * tau_std;
     out->resid_rms_rad = sqrtf(fit.swr2 / fit.sw);
 
-    /* Step 4: can it be trusted? */
+    //Step 4: can it be trusted?
     if (fit.n < need) {
         out->status = RANGING_TOO_FEW_POINTS;
     } else if ((float)fit.n < cfg->min_keep_frac * (float)m ||
