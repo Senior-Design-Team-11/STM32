@@ -3,9 +3,11 @@
 #include "ft6206.h"
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
-#define MAX_NAME_LEN  16
+#define MAX_NAME_LEN    16
+#define MAX_TAG_ID_LEN  5   /* tag IDs are uint16_t: 1 - 65535 */
 
 //data that is stored for each tag
 typedef struct
@@ -13,7 +15,7 @@ typedef struct
     char        name[MAX_NAME_LEN + 1];
     uint16_t    objId;
     uint16_t    tagId;
-    const char *category;
+    char        category[MAX_NAME_LEN + 1];
     const char *dateAdded;
     uint16_t    timesLocated;
     uint16_t    accessCount;
@@ -52,12 +54,24 @@ typedef enum
 {
     KB_SEARCH,      /* Search: type a name, then find it */
     KB_FILTER,      /* View/Edit: filter the item list */
-    KB_RENAME       /* Edit: type a new name for an item */
+    KB_EDIT         /* Edit: type a new value for one field of an item */
 } KeyboardMode;
+
+//which field of the item the KB_EDIT keyboard is changing
+typedef enum
+{
+    FIELD_NAME,
+    FIELD_TAG_ID,
+    FIELD_CATEGORY
+} EditField;
 
 //defualts to homescreen and defualts to using kB to search 
 static Screen       currentScreen = SCREEN_HOME;
 static KeyboardMode keyboardMode  = KB_SEARCH;
+static EditField    editField     = FIELD_NAME;
+
+//message shown under the edit field when the typed value is rejected (NULL = none)
+static const char *editError = NULL;
 
 //bool flag is edit mode on 
 static uint8_t editMode = 0;
@@ -144,7 +158,20 @@ static const UI_Button btnListBack = { 240,  4,  76, 32, "BACK", ILI9341_RED };
 
 /* Details screen */
 static const UI_Button btnDetailsBack = {   4, 196, 150, 40, "BACK",      ILI9341_RED }; //bck bttn 
-static const UI_Button btnEditName    = { 166, 196, 150, 40, "EDIT NAME", ILI9341_BLUE }; //edit nm 
+
+//y position of each line on the details screen
+#define DETAIL_Y_NAME      8
+#define DETAIL_Y_OBJ_ID    34
+#define DETAIL_Y_TAG_ID    56
+#define DETAIL_Y_CATEGORY  78
+#define DETAIL_Y_ADDED     100
+#define DETAIL_Y_LOCATED   122
+#define DETAIL_Y_ACCESS    144
+
+//in edit mode, tapping one of these lines opens the keyboard to change it
+static const UI_Button rowEditName     = { 0, DETAIL_Y_NAME     - 4, ILI9341_WIDTH, 22, "", ILI9341_BLACK };
+static const UI_Button rowEditTagId    = { 0, DETAIL_Y_TAG_ID   - 4, ILI9341_WIDTH, 22, "", ILI9341_BLACK };
+static const UI_Button rowEditCategory = { 0, DETAIL_Y_CATEGORY - 4, ILI9341_WIDTH, 22, "", ILI9341_BLACK };
 
 /* Width in pixels of text drawn at the given scale */
 static int16_t TextWidth(const char *text, uint8_t scale)
@@ -213,7 +240,7 @@ static void DrawHome(void)
     UI_DrawButton(&btnView);
 }
 
- //Screen: Keyboard (Search, View/Edit filter, Rename)
+ //Screen: Keyboard (Search, View/Edit filter, Edit field)
 
 //math for what the x value of keyboard should start at so that it is centered 
 static int16_t KeyRowX(int16_t row, const char *keys)
@@ -324,18 +351,30 @@ static void DrawSuggestions(void)
 /* Redraw the part of the keyboard screen above the keys */
 static void DrawKeyboardHeader(void)
 {
-    if (keyboardMode == KB_RENAME)
+    if (keyboardMode == KB_EDIT)
     {
+        const TrackedItem *item = &items[selectedItem];
         char line[40];
 
         ILI9341_FillRect(0, 0, ILI9341_WIDTH, KEYBOARD_Y, ILI9341_BLACK);
 
-        snprintf(line, sizeof(line), "CURRENT: %s", items[selectedItem].name);
+        //show the field being changed and its current value
+        switch (editField)
+        {
+            case FIELD_NAME:     snprintf(line, sizeof(line), "NAME: %s", item->name);         break;
+            case FIELD_TAG_ID:   snprintf(line, sizeof(line), "TAG ID: %u", item->tagId);      break;
+            case FIELD_CATEGORY: snprintf(line, sizeof(line), "CATEGORY: %s", item->category); break;
+        }
         ILI9341_DrawString(6, 12, line, ILI9341_WHITE, 2);
 
         ILI9341_DrawString(6, 49, "NEW:", ILI9341_WHITE, 2);
         DrawTextField(&fieldRename, inputText);
         UI_DrawButton(&btnGoRename);
+
+        if (editError != NULL)
+        {
+            ILI9341_DrawString(56, 78, editError, ILI9341_RED, 2);
+        }
     }
     else
     {
@@ -549,42 +588,39 @@ static void DrawDetails(void)
 {
     const TrackedItem *item = &items[selectedItem];
     char line[40];
-    int16_t y = 8;
+
+    //in edit mode the lines you can change are yellow
+    uint16_t editable = editMode ? ILI9341_YELLOW : ILI9341_WHITE;
 
     ILI9341_FillScreen(ILI9341_BLACK);
 
     snprintf(line, sizeof(line), "NAME: %s", item->name);
-    ILI9341_DrawString(8, y, line, ILI9341_WHITE, 2);
-    y += 26;
+    ILI9341_DrawString(8, DETAIL_Y_NAME, line, editable, 2);
 
     snprintf(line, sizeof(line), "OBJ ID: %u", item->objId);
-    ILI9341_DrawString(8, y, line, ILI9341_WHITE, 2);
-    y += 22;
+    ILI9341_DrawString(8, DETAIL_Y_OBJ_ID, line, ILI9341_WHITE, 2);
 
     snprintf(line, sizeof(line), "TAG ID: %u", item->tagId);
-    ILI9341_DrawString(8, y, line, ILI9341_WHITE, 2);
-    y += 22;
+    ILI9341_DrawString(8, DETAIL_Y_TAG_ID, line, editable, 2);
 
     snprintf(line, sizeof(line), "CATEGORY: %s", item->category);
-    ILI9341_DrawString(8, y, line, ILI9341_WHITE, 2);
-    y += 22;
+    ILI9341_DrawString(8, DETAIL_Y_CATEGORY, line, editable, 2);
 
     snprintf(line, sizeof(line), "ADDED: %s", item->dateAdded);
-    ILI9341_DrawString(8, y, line, ILI9341_WHITE, 2);
-    y += 22;
+    ILI9341_DrawString(8, DETAIL_Y_ADDED, line, ILI9341_WHITE, 2);
 
     snprintf(line, sizeof(line), "TIMES LOCATED: %u", item->timesLocated);
-    ILI9341_DrawString(8, y, line, ILI9341_WHITE, 2);
-    y += 22;
+    ILI9341_DrawString(8, DETAIL_Y_LOCATED, line, ILI9341_WHITE, 2);
 
     snprintf(line, sizeof(line), "ACCESS COUNT: %u", item->accessCount);
-    ILI9341_DrawString(8, y, line, ILI9341_WHITE, 2);
+    ILI9341_DrawString(8, DETAIL_Y_ACCESS, line, ILI9341_WHITE, 2);
 
     UI_DrawButton(&btnDetailsBack);
 
     if (editMode)
     {
-        UI_DrawButton(&btnEditName);
+        ILI9341_DrawString(172, 202, "TAP YELLOW", ILI9341_LIGHTGRAY, 2);
+        ILI9341_DrawString(172, 220, "TO EDIT",    ILI9341_LIGHTGRAY, 2);
     }
 }
 
@@ -609,8 +645,86 @@ static void OpenKeyboard(KeyboardMode mode)
     keyboardMode    = mode;
     keyboardNumbers = 0;
     inputText[0]    = '\0';
+    editError       = NULL;
 
     ShowScreen(SCREEN_KEYBOARD);
+}
+
+
+static void OpenEditField(EditField field)
+{
+    editField       = field;
+    keyboardMode    = KB_EDIT;
+    inputText[0]    = '\0';
+    editError       = NULL;
+
+    //tag IDs are numbers, so start on the number keys
+    keyboardNumbers = (field == FIELD_TAG_ID);
+
+    ShowScreen(SCREEN_KEYBOARD);
+}
+
+
+/*
+ * Check inputText and store it in the field being edited.
+ * Returns 1 if saved. Returns 0 and sets editError if the value is not allowed.
+ */
+static uint8_t SaveEditField(void)
+{
+    TrackedItem *item = &items[selectedItem];
+
+    if (inputText[0] == '\0')
+    {
+        editError = "EMPTY";
+        return 0;
+    }
+
+    switch (editField)
+    {
+        case FIELD_NAME:
+            strcpy(item->name, inputText);
+            break;
+
+        case FIELD_CATEGORY:
+            strcpy(item->category, inputText);
+            break;
+
+        case FIELD_TAG_ID:
+        {
+            //digits only, 1 - 65535
+            for (size_t i = 0; inputText[i] != '\0'; i++)
+            {
+                if (inputText[i] < '0' || inputText[i] > '9')
+                {
+                    editError = "DIGITS ONLY";
+                    return 0;
+                }
+            }
+
+            unsigned long id = strtoul(inputText, NULL, 10);
+
+            if (id == 0 || id > 65535UL)
+            {
+                editError = "1 - 65535";
+                return 0;
+            }
+
+            //two items can't share a tag
+            for (int16_t i = 0; i < ITEM_COUNT; i++)
+            {
+                if (i != selectedItem && items[i].tagId == id)
+                {
+                    editError = "ID IN USE";
+                    return 0;
+                }
+            }
+
+            item->tagId = (uint16_t)id;
+            break;
+        }
+    }
+
+    return 1;
 }
 
 
@@ -674,12 +788,15 @@ static void OnKeyboardEnter(void)
             ShowScreen(SCREEN_LIST);
             break;
 
-        case KB_RENAME:
-            if (inputText[0] != '\0')
+        case KB_EDIT:
+            if (SaveEditField())
             {
-                strcpy(items[selectedItem].name, inputText);
+                ShowScreen(SCREEN_DETAILS);
             }
-            ShowScreen(SCREEN_DETAILS);
+            else
+            {
+                DrawKeyboardHeader();   //show why it was rejected
+            }
             break;
     }
 }
@@ -692,7 +809,7 @@ static void OnKeyboardBack(void)
     {
         case KB_SEARCH: ShowScreen(SCREEN_HOME);    break;
         case KB_FILTER: ShowScreen(SCREEN_LIST);    break;
-        case KB_RENAME: ShowScreen(SCREEN_DETAILS); break;
+        case KB_EDIT:   ShowScreen(SCREEN_DETAILS); break;
     }
 }
 
@@ -701,13 +818,16 @@ static void OnPressKeyboard(int16_t x, int16_t y)
 {
     size_t len = strlen(inputText);
     char key = KeyAt(x, y);
+    size_t maxLen = (keyboardMode == KB_EDIT && editField == FIELD_TAG_ID)
+                    ? MAX_TAG_ID_LEN : MAX_NAME_LEN;
 
     if (key != 0 || UI_ButtonContains(&keySpace, x, y))
     {
-        if (len < MAX_NAME_LEN)
+        if (len < maxLen)
         {
             inputText[len]     = (key != 0) ? key : ' ';
             inputText[len + 1] = '\0';
+            editError = NULL;
             DrawKeyboardHeader();
         }
     }
@@ -716,6 +836,7 @@ static void OnPressKeyboard(int16_t x, int16_t y)
         if (len > 0)
         {
             inputText[len - 1] = '\0';
+            editError = NULL;
             DrawKeyboardHeader();
         }
     }
@@ -728,11 +849,11 @@ static void OnPressKeyboard(int16_t x, int16_t y)
         keyboardNumbers = !keyboardNumbers;
         DrawKeyboard();
     }
-    else if (UI_ButtonContains((keyboardMode == KB_RENAME) ? &btnGoRename : &btnGoSearch, x, y))
+    else if (UI_ButtonContains((keyboardMode == KB_EDIT) ? &btnGoRename : &btnGoSearch, x, y))
     {
         OnKeyboardEnter();
     }
-    else if (keyboardMode != KB_RENAME && inputText[0] != '\0')
+    else if (keyboardMode != KB_EDIT && inputText[0] != '\0')
     {
         /* Tapping a suggestion */
         for (int16_t n = 0; n < MAX_SUGGESTIONS; n++)
@@ -799,9 +920,17 @@ static void OnPressDetails(int16_t x, int16_t y)
     {
         ShowScreen(SCREEN_LIST);
     }
-    else if (editMode && UI_ButtonContains(&btnEditName, x, y))
+    else if (editMode && UI_ButtonContains(&rowEditName, x, y))
     {
-        OpenKeyboard(KB_RENAME);
+        OpenEditField(FIELD_NAME);
+    }
+    else if (editMode && UI_ButtonContains(&rowEditTagId, x, y))
+    {
+        OpenEditField(FIELD_TAG_ID);
+    }
+    else if (editMode && UI_ButtonContains(&rowEditCategory, x, y))
+    {
+        OpenEditField(FIELD_CATEGORY);
     }
 }
 

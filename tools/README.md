@@ -44,6 +44,25 @@ Checking the SWD path on the Nucleo today: call `CaptureRam_SelfTest()` once
 from `main()` (after init), flash, let it run, then `tools/capture_dump.sh` and
 `ctrlf_replay capture.bin --list`. You should see 2 records with good CRCs.
 
+## RF bring-up: `tools/rftest.sh`
+
+Turns the synthesizer, attenuator and amplifier on and off from the laptop over SWD,
+without reflashing. The firmware side is `Core/Src/app/rf_test.c` (a mailbox in RAM).
+Nothing RF happens until you send a command.
+
+```sh
+tools/rftest.sh status          # PLL / amplifier / attenuator / FWD_DET
+tools/rftest.sh pll-on          # lock at 915 MHz (D24 on the RF board should light)
+tools/rftest.sh freq 902.75     # retune
+tools/rftest.sh tx-on           # amplifier on at 31.75 dB attenuation (lowest power)
+tools/rftest.sh atten 25        # less attenuation = more power (never below the safety minimum)
+tools/rftest.sh off             # amplifier off, then PLL off
+```
+
+Safety: the attenuator can't go below `RF_TX_MIN_ATTEN_QDB` (20 dB, `Core/Inc/rf/rf_tx.h`)
+while the amplifier is on, the amplifier turns itself off after 2 minutes or if the
+PLL loses lock, and it won't turn on unless the PLL is locked.
+
 ## Capture format
 
 Defined in `Core/Inc/protocol/capture.h`: a 32-byte file header, then records

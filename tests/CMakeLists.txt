@@ -49,6 +49,10 @@ foreach(area IN LISTS LOGIC_AREAS)
     list(APPEND LOGIC_INCLUDE_DIRS ${REPO_ROOT}/Core/Inc/${area})
 endforeach()
 
+# rf/ is mostly hardware code, but the LMX2571 register math is pure C.
+list(APPEND LOGIC_SOURCES ${REPO_ROOT}/Core/Src/rf/lmx2571_regs.c)
+list(APPEND LOGIC_INCLUDE_DIRS ${REPO_ROOT}/Core/Inc/rf)
+
 if(LOGIC_SOURCES)
     add_library(ctrlf_logic STATIC ${LOGIC_SOURCES})
     set(LOGIC_SCOPE PUBLIC)
