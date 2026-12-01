@@ -10,8 +10,12 @@
 #   .\tools\rftest.ps1 capture [N] [file]  record N x 10 ms of raw I/Q (default 4, max 6) -> file (default capture.bin)
 #   .\tools\rftest.ps1 sweep [file] [hops]  ranging sweep: hop across the band, one short block per channel
 #                                          (default sweep.bin, 20 hops spread over 902.75..927.25 MHz)
-#   .\tools\rftest.ps1 locate              live direction finding (PLL + amplifier on): sweep the
-#                                          scanner slowly left/right past the tag, watch the arrow
+#   .\tools\rftest.ps1 locate [MHz]        live direction finding (PLL + amplifier on): sweep the
+#                                          scanner slowly left/right past the tag, watch the arrow.
+#                                          With MHz (e.g. 915): that frequency only, for receiver
+#                                          debugging; status then shows strength + phase live
+#   .\tools\rftest.ps1 iq [N]              record one block at the current frequency and print it here:
+#                                          first N raw I/Q samples (default 10) + the tag tone on I vs Q
 #   .\tools\rftest.ps1 locate-dump [file]  stop it and save the log (default locate.bin)
 #   .\tools\rftest.ps1 off                 everything off (amplifier, then PLL)
 #
@@ -49,6 +53,47 @@ if (-not $Cli) {
     }
 }
 if (-not $Cli) { Write-Error "STM32_Programmer_CLI.exe not found (install STM32CubeProgrammer or STM32CubeIDE)"; exit 1 }
+
+
+# ---- I/Q summary, computed on the PC (C# for speed) --------------------------------
+$IqCode = @"
+using System;
+public static class IqStats {
+    // Fundamental of the tag tone on one channel at f (complex amplitude, counts)
+    static void Proj(short[] x, int n, double rate, double f, out double re, out double im) {
+        double m = 0; for (int k = 0; k < n; k++) m += x[k]; m /= n;
+        re = 0; im = 0;
+        for (int k = 0; k < n; k++) {
+            double a = -2 * Math.PI * f * k / rate, v = x[k] - m;
+            re += v * Math.Cos(a); im += v * Math.Sin(a);
+        }
+        re *= 2.0 / n; im *= 2.0 / n;
+    }
+    public static double[] Analyze(short[] i, short[] q, int n, double rate) {
+        // find the tone between 1.9 and 2.4 kHz using both channels
+        double bestF = 0, bestP = -1;
+        for (double f = 1900; f <= 2400; f += 2) {
+            double ar, ai, br, bi; Proj(i, n, rate, f, out ar, out ai); Proj(q, n, rate, f, out br, out bi);
+            double p = ar*ar + ai*ai + br*br + bi*bi; if (p > bestP) { bestP = p; bestF = f; }
+        }
+        double ir, ii, qr, qi; Proj(i, n, rate, bestF, out ir, out ii); Proj(q, n, rate, bestF, out qr, out qi);
+        // noise: same projection a few hundred Hz away
+        double ns = 0; int nn = 0;
+        foreach (double df in new double[] { -600, -450, -300, 300, 450, 600 }) {
+            double a, b, c, d; Proj(i, n, rate, bestF + df, out a, out b); Proj(q, n, rate, bestF + df, out c, out d);
+            ns += a*a + b*b + c*c + d*d; nn += 2;
+        }
+        double ai2 = Math.Sqrt(ir*ir + ii*ii), aq = Math.Sqrt(qr*qr + qi*qi);
+        // tag step direction in the I/Q plane: sign of I relative to Q from their relative phase
+        double sgn = (ir*qr + ii*qi) >= 0 ? 1 : -1;
+        double ang = Math.Atan2(aq, sgn * ai2) * 180 / Math.PI;
+        double mi = 0, mq = 0, si = 0, sq = 0;
+        for (int k = 0; k < n; k++) { mi += i[k]; mq += q[k]; } mi /= n; mq /= n;
+        for (int k = 0; k < n; k++) { si += (i[k]-mi)*(i[k]-mi); sq += (q[k]-mq)*(q[k]-mq); }
+        return new double[] { bestF, ai2, aq, Math.Sqrt(ns / nn), ang, mi, Math.Sqrt(si/n), mq, Math.Sqrt(sq/n) };
+    }
+}
+"@
 
 function Hex([uint32]$v) { "0x{0:X8}" -f $v }
 
@@ -128,12 +173,13 @@ function Print-Status($prevHb) {
         Write-Host ("Capture    : {0} records, {1} bytes, {2} late samples{3}" -f $W[14], $W[17], $W[15], $warn)
         if ($W[18] -gt 0) { Write-Host ("ADC timing : {0} ns per sample (budget 3000 ns at 333 kS/s)" -f $W[18]) }
     }
-    if ($W[19] -ne 0) {
-        $ls = @("off", "searching for the tag's tone", "tracking (sweep left/right past the tag)", "BEARING FOUND")[[int]$W[19]]
+    if (($W[19] -band 0xFF) -ne 0) {
+        $ls = @("off", "searching for the tag's tone", "tracking (sweep left/right past the tag)", "BEARING FOUND")[[int]($W[19] -band 0xFF)]
+        $ph = [int](($W[19] -shr 16) -band 0xFFFF); if ($ph -ge 32768) { $ph -= 65536 }
         $b = Signed $W[22]
         $bt = if ($b -ge 0) { "{0:N1} deg" -f ($b / 100.0) } else { "-" }
-        Write-Host ("Locate     : {0}; {1} readings; heading {2:N1} deg; bearing {3}; strength {4:N2} mV" -f `
-            $ls, $W[20], ((Signed $W[21]) / 100.0), $bt, ($W[23] / 1000.0))
+        Write-Host ("Locate     : {0}; {1} readings; heading {2:N1} deg; bearing {3}; strength {4:N2} mV; phase {5} deg" -f `
+            $ls, $W[20], ((Signed $W[21]) / 100.0), $bt, ($W[23] / 1000.0), $ph)
     }
     Write-Host ("Last cmd   : {0} -> {1}  ({2} commands so far)" -f $W[6], (Result-Text (Signed $W[5])), $W[4])
     if ($null -ne $prevHb -and $W[12] -eq $prevHb) {
@@ -174,7 +220,32 @@ switch ($Cmd) {
     "tx-off"  { Send 4 0 }
     "pll-off" { Send 2 0 }
     "off"     { Send 99 0 }
-    "locate"  { Send 9 0 }
+    "iq" {
+        $show = if ($Arg1) { [int]$Arg1 } else { 10 }
+        Send 7 1
+        if ($script:W[5] -ne 0) { exit 1 }
+        $tmp = [IO.Path]::Combine([IO.Path]::GetTempPath(), "rftest_iq.bin")
+        $null = Swd @("-u", (Hex $CapAddr), "20064", $tmp)      # header + one 5000-pair record
+        $b = [IO.File]::ReadAllBytes($tmp)
+        $rate = [BitConverter]::ToUInt32($b, 12)
+        $rf = [BitConverter]::ToUInt32($b, 32 + 12)
+        $n = [BitConverter]::ToUInt16($b, 32 + 16)
+        $i = New-Object 'short[]' $n; $q = New-Object 'short[]' $n
+        for ($k = 0; $k -lt $n; $k++) { $o = 60 + 4 * $k; $i[$k] = [BitConverter]::ToInt16($b, $o); $q[$k] = [BitConverter]::ToInt16($b, $o + 2) }
+        Write-Host ""
+        Write-Host ("Raw I/Q at {0:N3} MHz: {1} samples at {2} S/s (ADC codes, +-32768 = +-2.5 V)" -f ($rf / 1e6), $n, $rate)
+        Write-Host "     k       I       Q"
+        for ($k = 0; $k -lt [math]::Min($show, $n); $k++) { Write-Host ("{0,6} {1,7} {2,7}" -f $k, $i[$k], $q[$k]) }
+        if (-not ([System.Management.Automation.PSTypeName]'IqStats').Type) { Add-Type -TypeDefinition $IqCode }
+        $r = [IqStats]::Analyze($i, $q, $n, [double]$rate)
+        Write-Host ""
+        Write-Host ("            mean     noise(std)   tag tone at {0:N0} Hz" -f $r[0])
+        Write-Host ("  I     {0,8:N1}     {1,8:N2}     {2,8:N2} counts" -f $r[5], $r[6], $r[1])
+        Write-Host ("  Q     {0,8:N1}     {1,8:N2}     {2,8:N2} counts" -f $r[7], $r[8], $r[2])
+        Write-Host ("  tone-bin noise level: {0:N2} counts (a channel 'sees' the tag if its tone is well above this)" -f $r[3])
+        Write-Host ("  tag direction in the I/Q plane: {0:N0} deg (90 or -90 = only Q sees it)" -f $r[4])
+    }
+    "locate"  { Send 9 $(if ($Arg1) { MHz-To-kHz $Arg1 } else { 0 }) }
     "locate-dump" {
         Send 10 0
         $file = if ($Arg1) { $Arg1 } else { "locate.bin" }
@@ -203,5 +274,5 @@ switch ($Cmd) {
             Write-Host "  build/host-tests/ctrlf_replay $file   and   python3 tools/plot_capture.py $file"
         }
     }
-    default { Get-Content $PSCommandPath | Select-Object -Skip 1 -First 14 | ForEach-Object { $_ -replace "^# ?", "" }; exit 1 }
+    default { Get-Content $PSCommandPath | Select-Object -Skip 1 -First 16 | ForEach-Object { $_ -replace "^# ?", "" }; exit 1 }
 }
