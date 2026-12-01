@@ -12,7 +12,7 @@ import struct
 import sys
 
 HDR = struct.Struct("<8sHHII4I")              # 36 bytes
-ENT = struct.Struct("<IHHBBH4f4f")            # 44 bytes
+ENT = struct.Struct("<IHHBBH4f4f4f")          # 60 bytes (log version 2)
 F_HEADING, F_TONE, F_BEARING = 1, 2, 4
 
 
@@ -26,9 +26,9 @@ def read_log(path):
     rows = []
     for k in range(count):
         t, hd, br, fl, conf, late, *v = ENT.unpack_from(data, HDR.size + k * ENT.size)
-        amps, snrs = v[:4], v[4:]
+        amps, snrs, phases = v[:4], v[4:8], v[8:12]
         rows.append(dict(t=t, heading=hd / 100.0, bearing=br / 100.0, flags=fl, conf=conf,
-                         late=late, amps=amps, snrs=snrs,
+                         late=late, amps=amps, snrs=snrs, phases=phases,
                          amp=(sum(a * a for a in amps) / 4) ** 0.5))
     return tone_mhz / 1000.0, [c / 1e6 for c in ch], rows
 

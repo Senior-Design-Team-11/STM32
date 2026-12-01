@@ -29,10 +29,10 @@
 #include <stdint.h>
 
 #define LOCATE_NUM_CH       4u
-#define LOCATE_PERIOD_MS    100u
+#define LOCATE_PERIOD_MS    50u      /* 20 readings/s: follows the phase through a hand swing */
 
 #define LOCATE_LOG_MAGIC    "CTRLFLOC"
-#define LOCATE_LOG_VERSION  1u
+#define LOCATE_LOG_VERSION  2u
 
 typedef struct __attribute__((packed)) {
     char     magic[8];          /* "CTRLFLOC" */
@@ -56,7 +56,8 @@ typedef struct __attribute__((packed)) {
     uint16_t late;              /* ADC samples that overran their slot */
     float    amp_v[LOCATE_NUM_CH];   /* tag strength per channel, volts at the ADC */
     float    snr[LOCATE_NUM_CH];     /* linear */
-} locate_log_entry_t;           /* 44 bytes */
+    float    phase_rad[LOCATE_NUM_CH]; /* tag I/Q step direction (+-pi/2 only while I is dead) */
+} locate_log_entry_t;           /* 60 bytes */
 
 typedef enum {
     LOCATE_OFF = 0,

@@ -16,7 +16,7 @@
 #include <string.h>
 
 _Static_assert(sizeof(locate_log_hdr_t) == 36, "log header layout (tools read it)");
-_Static_assert(sizeof(locate_log_entry_t) == 44, "log entry layout (tools read it)");
+_Static_assert(sizeof(locate_log_entry_t) == 60, "log entry layout (tools read it)");
 
 /* Same block as the ranging sweep: ~7 tone cycles, enough to detect the tone. */
 #define LOCATE_PAIRS      1628u
@@ -113,10 +113,11 @@ bool Locate_IsActive(void)
 }
 
 /* Measure one channel. Returns true if the tone was measured (amp/snr filled). */
-static bool measure_channel(uint32_t k, float *amp_v, float *snr, uint32_t *late)
+static bool measure_channel(uint32_t k, float *amp_v, float *snr, float *phase, uint32_t *late)
 {
     *amp_v = 0.0f;
     *snr = 0.0f;
+    *phase = 0.0f;
     if (retune(ch_hz(k)) != HAL_OK) {
         return false;
     }
@@ -147,6 +148,7 @@ static bool measure_channel(uint32_t k, float *amp_v, float *snr, uint32_t *late
     }
     *amp_v = m.amp_v;
     *snr = m.snr;
+    *phase = m.phase_rad;
     return true;
 }
 
@@ -182,12 +184,13 @@ void Locate_Poll(void)
     float sum_a2 = 0.0f, sum_snr = 0.0f;
     uint32_t n_ok = 0;
     for (uint32_t k = 0; k < LOCATE_NUM_CH; k++) {
-        float a, s;                      /* locals: e is packed */
-        if (measure_channel(k, &a, &s, &late)) {
+        float a, s, ph;                  /* locals: e is packed */
+        if (measure_channel(k, &a, &s, &ph, &late)) {
             n_ok++;
         }
         e.amp_v[k] = a;
         e.snr[k] = s;
+        e.phase_rad[k] = ph;
         sum_a2 += a * a;
         sum_snr += s;
     }
