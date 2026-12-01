@@ -56,6 +56,8 @@
 #define CAPTURE_REC_SWEEP_START (1u << 1)  /* first channel of a new ranging sweep */
 #define CAPTURE_REC_BLANK       (1u << 2)  /* receiver should ignore (command being sent) */
 #define CAPTURE_REC_PLL_UNLOCK  (1u << 3)  /* PLL_LOCK was low */
+#define CAPTURE_REC_SETTLED     (1u << 4)  /* HOP_START block recorded after the PLL settled:
+                                              the DSP need not drop CTRLF_HOP_SETTLE_MS */
 
 typedef struct {
     uint32_t seq;

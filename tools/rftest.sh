@@ -10,6 +10,8 @@
 #   tools/rftest.sh tx-off             amplifier off (PLL stays locked)
 #   tools/rftest.sh capture [N] [file] record N x 10 ms of raw I/Q (default 4, max 6) and
 #                                      dump it to file (default capture.bin)
+#   tools/rftest.sh sweep [file] [hops] ranging sweep: hop across the band, one short block
+#                                      per channel (default sweep.bin, 20 hops over 902.75..927.25 MHz)
 #   tools/rftest.sh off                everything off (amplifier, then PLL)
 #
 # After a capture:  build/host-tests/ctrlf_replay capture.bin
@@ -145,16 +147,17 @@ case "${1:-status}" in
     atten)   [[ $# -ge 2 ]] || { echo "usage: $0 atten dB" >&2; exit 1; }; send 5 "$(db_to_qdb "$2")" ;;
     tx-off)  send 4 0 ;;
     pll-off) send 2 0 ;;
-    capture)
-        send 7 "${2:-4}"
+    capture|sweep)
+        if [[ "$1" == capture ]]; then send 7 "${2:-4}"; OUT="${3:-capture.bin}"
+        else send 8 "${3:-0}"; OUT="${2:-sweep.bin}"; fi
         read_box
         if (( W[5] == 0 )); then
             for try in 1 2 3 4 5; do
-                "$ROOT/tools/capture_dump.sh" "${3:-capture.bin}" "$ELF" && break
+                "$ROOT/tools/capture_dump.sh" "$OUT" "$ELF" && break
                 echo "(dump failed, retrying)"; sleep 0.5
             done
-            echo "Next: build/host-tests/ctrlf_replay ${3:-capture.bin}   and   python3 tools/plot_capture.py ${3:-capture.bin}"
+            echo "Next: build/host-tests/ctrlf_replay $OUT   and   python3 tools/plot_capture.py $OUT"
         fi ;;
     off)     send 99 0 ;;
-    *) sed -n '2,19p' "$0"; exit 1 ;;
+    *) sed -n '2,21p' "$0"; exit 1 ;;
 esac

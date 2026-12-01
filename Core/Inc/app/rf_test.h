@@ -26,6 +26,8 @@ typedef enum {
     RFTEST_CMD_ATTEN     = 5,   /* arg = attenuation in 0.25 dB */
     RFTEST_CMD_FREQ      = 6,   /* arg = frequency in kHz */
     RFTEST_CMD_CAPTURE   = 7,   /* arg = number of 10 ms blocks, 1..6 (0 = 4). Result in g_ctrlf_capture */
+    RFTEST_CMD_SWEEP     = 8,   /* ranging sweep, PLL on. arg = hops | first ch << 8 | last ch << 16
+                                   (0 = 20 hops spread over channels 0..49). Result in g_ctrlf_capture */
     RFTEST_CMD_ALL_OFF   = 99,
 } RfTest_Cmd;
 

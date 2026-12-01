@@ -72,6 +72,10 @@ void dsp_fe_init(dsp_fe_t *fe, float fs_in_hz);
 /* Call on every channel switch: clears filter memory, restarts the settle timer. */
 void dsp_fe_reset(dsp_fe_t *fe);
 
+/* Same, for data that starts after the PLL already settled (CAPTURE_REC_SETTLED):
+ * only the filter's warm-up (DSP_FE_NUM_TAPS input samples) is dropped. */
+void dsp_fe_reset_settled(dsp_fe_t *fe);
+
 /* Empty a dwell buffer before a new channel. */
 void dsp_dwell_clear(dsp_dwell_t *dw, float fs_hz);
 

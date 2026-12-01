@@ -57,6 +57,13 @@ void dsp_fe_reset(dsp_fe_t *fe)
     fe->since_reset = 0;
 }
 
+void dsp_fe_reset_settled(dsp_fe_t *fe)
+{
+    dsp_fe_reset(fe);
+    /* pretend the settle time already passed, except for the filter warm-up */
+    fe->since_reset = (fe->settle_in > DSP_FE_NUM_TAPS) ? fe->settle_in - DSP_FE_NUM_TAPS : 0u;
+}
+
 void dsp_dwell_clear(dsp_dwell_t *dw, float fs_hz)
 {
     dw->n = 0;

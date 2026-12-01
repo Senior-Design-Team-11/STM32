@@ -94,6 +94,12 @@ endforeach()
 
 # Smoke test of the whole capture path: simulate a capture file, replay it
 # through the DSP, and check the distance that comes out.
+# Same, shaped like the firmware's `sweep` command (20 hops spread over the band, short
+# settled blocks), with a large internal delay to catch phase wrap-around.
+add_test(NAME tools_simcap_replay_fw_sweep
+         COMMAND sh -c "$<TARGET_FILE:ctrlf_simcap> fw_sweep.bin --range 2.5 --sweeps 3 --hops 20 --pairs 1628 --sys-ns 1300 \
+                     && $<TARGET_FILE:ctrlf_replay> fw_sweep.bin --cal-ns 1300 --expect-range 2.5 --tol 0.05"
+         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME tools_simcap_replay
          COMMAND sh -c "$<TARGET_FILE:ctrlf_simcap> smoke.bin --range 4.2 --sweeps 2 \
                      && $<TARGET_FILE:ctrlf_replay> smoke.bin --cal-ns 50 --expect-range 4.2 --tol 0.05"

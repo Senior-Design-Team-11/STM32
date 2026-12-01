@@ -103,7 +103,10 @@ int main(void)
   HAL_Init();
 
   /* USER CODE BEGIN Init */
-
+  /* Instruction cache: code runs from flash with 7 wait states at 216 MHz, and without
+   * the cache the AD7380 sampling loop took ~2.4 us per sample (budget 2 us).
+   * Code-only cache, so it is safe with SWD/DMA (the D-cache stays off). */
+  SCB_EnableICache();
   /* USER CODE END Init */
 
   /* Configure the system clock */

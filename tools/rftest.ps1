@@ -8,6 +8,8 @@
 #   .\tools\rftest.ps1 atten dB            change attenuation, 0.25 dB steps
 #   .\tools\rftest.ps1 tx-off              amplifier off (PLL stays locked)
 #   .\tools\rftest.ps1 capture [N] [file]  record N x 10 ms of raw I/Q (default 4, max 6) -> file (default capture.bin)
+#   .\tools\rftest.ps1 sweep [file] [hops]  ranging sweep: hop across the band, one short block per channel
+#                                          (default sweep.bin, 20 hops spread over 902.75..927.25 MHz)
 #   .\tools\rftest.ps1 off                 everything off (amplifier, then PLL)
 #
 # If PowerShell refuses to run scripts:  powershell -ExecutionPolicy Bypass -File .\tools\rftest.ps1 status
@@ -20,7 +22,8 @@
 param(
     [Parameter(Position = 0)] [string]$Cmd = "status",
     [Parameter(Position = 1)] [string]$Arg1,
-    [Parameter(Position = 2)] [string]$Arg2
+    [Parameter(Position = 2)] [string]$Arg2,
+    [Parameter(Position = 3)] [string]$Arg3
 )
 $ErrorActionPreference = "Stop"
 
@@ -160,10 +163,16 @@ switch ($Cmd) {
     "tx-off"  { Send 4 0 }
     "pll-off" { Send 2 0 }
     "off"     { Send 99 0 }
-    "capture" {
-        $n = if ($Arg1) { [uint32]$Arg1 } else { 4 }
-        $file = if ($Arg2) { $Arg2 } else { "capture.bin" }
-        Send 7 $n
+    { $_ -in "capture", "sweep" } {
+        if ($Cmd -eq "capture") {
+            $n = if ($Arg1) { [uint32]$Arg1 } else { 4 }
+            $file = if ($Arg2) { $Arg2 } else { "capture.bin" }
+            Send 7 $n
+        } else {
+            $file = if ($Arg1) { $Arg1 } else { "sweep.bin" }
+            $hops = if ($Arg2) { [uint32]$Arg2 } else { 0 }
+            Send 8 $hops
+        }
         Read-Box
         if ($script:W[5] -eq 0) {
             $path = [IO.Path]::GetFullPath((Join-Path (Get-Location) $file))
@@ -174,5 +183,5 @@ switch ($Cmd) {
             Write-Host "  build/host-tests/ctrlf_replay $file   and   python3 tools/plot_capture.py $file"
         }
     }
-    default { Get-Content $PSCommandPath | Select-Object -Skip 1 -First 9 | ForEach-Object { $_ -replace "^# ?", "" }; exit 1 }
+    default { Get-Content $PSCommandPath | Select-Object -Skip 1 -First 11 | ForEach-Object { $_ -replace "^# ?", "" }; exit 1 }
 }

@@ -181,7 +181,8 @@ int main(int argc, char **argv)
         if (rec.flags & CAPTURE_REC_SWEEP_START) finish_sweep(&s);
         if (rec.flags & (CAPTURE_REC_HOP_START | CAPTURE_REC_SWEEP_START)) {
             finish_channel(&s);
-            dsp_fe_reset(&fe);
+            if (rec.flags & CAPTURE_REC_SETTLED) dsp_fe_reset_settled(&fe);
+            else dsp_fe_reset(&fe);
             dsp_dwell_clear(&dw, (float)r.adc_rate_hz / DSP_FE_DECIM);
             have_channel = true;
             cur_rf = rec.rf_hz;

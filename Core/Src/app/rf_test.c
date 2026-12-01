@@ -96,6 +96,116 @@ static int32_t capture(uint32_t blocks)
     return RFTEST_OK;
 }
 
+/* Ranging sweep: hop across `n_hops` channels spread evenly from `first` to `last`,
+ * recording one short block per channel. Each block is flagged HOP_START and the first
+ * SWEEP_START, so tools/replay.c measures phase per channel and estimates range.
+ *
+ * Channel choice: the phase-vs-frequency fit repeats every 1 / (greatest common step), so
+ * the steps must have 0.5 MHz as their common divisor (-> 2 us unambiguous, more than the
+ * scanner's own ~1.3 us delay). Spreading 20 hops over all 50 channels gives a mix of
+ * 1 and 1.5 MHz steps (common divisor 0.5 MHz) and the full 24.5 MHz span. A uniform
+ * 1.5 MHz step would alias (repeat every 667 ns).
+ * 20 hops leaves 1628 samples (3.3 ms, ~7 tone cycles) per channel. The tone detector
+ * needs about that: at 24 hops (1356 samples) it misses the tone (checked with
+ * ctrlf_simcap), so more hops than fit SWEEP_MIN_PAIRS are refused.
+ *
+ * The block length is chosen so the whole sweep fills the capture buffer.
+ * While the PLL retunes, the attenuator goes to maximum (so the relock transient is not
+ * transmitted at power), then back to its previous setting. Ends on the original channel. */
+#define SWEEP_DEFAULT_HOPS    20u
+#define SWEEP_SETTLE_MS       2u      /* after PLL_LOCK, before sampling */
+#define SWEEP_MIN_PAIRS       1600u   /* tone detection needs ~7 cycles (see above) */
+
+static int32_t sweep(uint32_t arg)
+{
+    const uint32_t n_hops = (arg & 0xFFu) ? (arg & 0xFFu) : SWEEP_DEFAULT_HOPS;
+    const uint32_t first  = (arg >> 8) & 0xFFu;
+    const uint32_t last   = ((arg >> 16) & 0xFFu) ? ((arg >> 16) & 0xFFu) : (CTRLF_NUM_CHANNELS - 1u);
+    if (n_hops < 2u || last >= CTRLF_NUM_CHANNELS || last <= first || n_hops > last - first + 1u) {
+        return RFTEST_ERR_BAD_ARG;
+    }
+    if (!Lmx2571_IsPowered() || Lmx2571_FrequencyHz() == 0u) {
+        return RFTEST_ERR_PLL_OFF;
+    }
+
+    /* Largest block (multiple of the decimation factor) such that n_hops records fit. */
+    uint32_t pairs = CAPTURE_PAIRS;
+    while (pairs > SWEEP_MIN_PAIRS &&
+           CAPTURE_HDR_BYTES + n_hops * capture_record_bytes(pairs) > CAPTURE_RAM_BYTES) {
+        pairs -= CTRLF_DECIM_FACTOR;
+    }
+    if (CAPTURE_HDR_BYTES + n_hops * capture_record_bytes(pairs) > CAPTURE_RAM_BYTES) {
+        return RFTEST_ERR_BAD_ARG;    /* too many hops for the buffer */
+    }
+
+    const HAL_StatusTypeDef st = Ad7380_Init();
+    g_rftest.adc_readback = Ad7380_LastReadback();
+    if (st != HAL_OK) {
+        return RFTEST_ERR_ADC;
+    }
+
+    const uint32_t home_hz = Lmx2571_FrequencyHz();
+    const uint8_t atten = Pe43711_Qdb();
+    const bool tx = RfTx_IsOn();
+    int32_t result = RFTEST_OK;
+
+    g_rftest.adc_late = 0;
+    g_rftest.capture_records = 0;
+    CaptureRam_Begin();
+    for (uint32_t h = 0; h < n_hops; h++) {
+        const uint32_t ch = first + (h * (last - first) + (n_hops - 1u) / 2u) / (n_hops - 1u);
+        const uint32_t rf_hz = CTRLF_CH0_HZ + ch * CTRLF_CH_SPACING_HZ;
+        if (tx) {
+            (void)Pe43711_SetQdb(PE43711_MAX_QDB);
+        }
+        const HAL_StatusTypeDef pst = Lmx2571_SetFrequency(rf_hz);
+        if (tx) {
+            (void)Pe43711_SetQdb(atten);
+        }
+        if (pst != HAL_OK) {
+            result = pll_result(pst);
+            break;
+        }
+        HAL_Delay(SWEEP_SETTLE_MS);
+
+        const uint16_t fwd = RfTx_ReadFwdDetRaw();
+        const uint32_t t_us = HAL_GetTick() * 1000u;
+        g_rftest.adc_late += Ad7380_Capture(s_iq, pairs, CTRLF_ADC_RATE_HZ);
+        capture_rec_t rec = {
+            .time_us = t_us,
+            .rf_hz = rf_hz,
+            .n_pairs = (uint16_t)pairs,
+            .flags = (uint16_t)(CAPTURE_REC_HOP_START | CAPTURE_REC_SETTLED
+                                | (h == 0 ? CAPTURE_REC_SWEEP_START : 0u)
+                                | (ScannerHW_PllLocked() ? 0u : CAPTURE_REC_PLL_UNLOCK)),
+            .tx_atten_qdb = Pe43711_Qdb(),
+            .fwd_det_raw = fwd,
+            .heading_cdeg = 0,
+        };
+        if (!CaptureRam_Add(&rec, s_iq)) {
+            result = RFTEST_ERR_CAPTURE_FULL;
+            break;
+        }
+        g_rftest.capture_records++;
+    }
+    CaptureRam_Finish();
+    g_rftest.capture_bytes = CaptureRam_BytesUsed();
+    g_rftest.adc_ns_per_sample = Ad7380_LastNsPerSample();
+
+    /* back to where we started */
+    if (tx) {
+        (void)Pe43711_SetQdb(PE43711_MAX_QDB);
+    }
+    const HAL_StatusTypeDef hst = Lmx2571_SetFrequency(home_hz);
+    if (tx) {
+        (void)Pe43711_SetQdb(atten);
+    }
+    if (result == RFTEST_OK && hst != HAL_OK) {
+        result = pll_result(hst);
+    }
+    return result;
+}
+
 static int32_t run(uint32_t cmd, uint32_t arg)
 {
     switch (cmd) {
@@ -130,6 +240,8 @@ static int32_t run(uint32_t cmd, uint32_t arg)
         return tx_result(RfTx_SetAtten((uint8_t)arg));
     case RFTEST_CMD_CAPTURE:
         return capture(arg ? arg : CAPTURE_DEFAULT);
+    case RFTEST_CMD_SWEEP:
+        return sweep(arg);
     default:
         return RFTEST_ERR_UNKNOWN_CMD;
     }
