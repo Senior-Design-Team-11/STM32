@@ -126,7 +126,7 @@ function Print-Status($prevHb) {
     if ($W[14] -gt 0) {
         $warn = if ($W[15] -gt 0) { "  <- sample timing NOT clean" } else { "" }
         Write-Host ("Capture    : {0} records, {1} bytes, {2} late samples{3}" -f $W[14], $W[17], $W[15], $warn)
-        if ($W[18] -gt 0) { Write-Host ("ADC timing : {0} ns per sample (budget 2000 ns at 500 kS/s)" -f $W[18]) }
+        if ($W[18] -gt 0) { Write-Host ("ADC timing : {0} ns per sample (budget 3000 ns at 333 kS/s)" -f $W[18]) }
     }
     if ($W[19] -ne 0) {
         $ls = @("off", "searching for the tag's tone", "tracking (sweep left/right past the tag)", "BEARING FOUND")[[int]$W[19]]

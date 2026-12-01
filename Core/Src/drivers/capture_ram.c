@@ -1,4 +1,5 @@
 #include "capture_ram.h"
+#include "scanner_hw.h"
 #include "ctrlf_params.h"
 #include "main.h"     /* CMSIS core: SCB cache functions */
 
@@ -21,7 +22,7 @@ static void flush_to_ram(void)
 
 void CaptureRam_Begin(void)
 {
-    capture_begin(&s_w, g_ctrlf_capture, CAPTURE_RAM_BYTES, CTRLF_ADC_RATE_HZ);
+    capture_begin(&s_w, g_ctrlf_capture, CAPTURE_RAM_BYTES, SCANNER_HW_ADC_RATE_HZ);
     flush_to_ram();
 }
 
@@ -59,8 +60,8 @@ void CaptureRam_SelfTest(void)
 
     /* 2.13 kHz, 1/3-duty square wave at 500 kS/s: ~234 samples per period */
     for (uint32_t k = 0; k < 1000u; k++) {
-        const uint32_t ph = (k * (uint32_t)CTRLF_PILOT_NOMINAL_HZ) % CTRLF_ADC_RATE_HZ;
-        const int16_t v = (ph < CTRLF_ADC_RATE_HZ / 3u) ? 2000 : -1000;
+        const uint32_t ph = (k * (uint32_t)CTRLF_PILOT_NOMINAL_HZ) % SCANNER_HW_ADC_RATE_HZ;
+        const int16_t v = (ph < SCANNER_HW_ADC_RATE_HZ / 3u) ? 2000 : -1000;
         iq[2u * k] = v;
         iq[2u * k + 1u] = (int16_t)(v / 2);
     }

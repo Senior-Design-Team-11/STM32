@@ -73,7 +73,7 @@ static int32_t capture(uint32_t blocks)
     for (uint32_t k = 0; k < blocks; k++) {
         const uint16_t fwd = RfTx_ReadFwdDetRaw();
         const uint32_t t_us = HAL_GetTick() * 1000u;
-        g_rftest.adc_late += Ad7380_Capture(s_iq, CAPTURE_PAIRS, CTRLF_ADC_RATE_HZ);
+        g_rftest.adc_late += Ad7380_Capture(s_iq, CAPTURE_PAIRS, SCANNER_HW_ADC_RATE_HZ);
 
         capture_rec_t rec = {
             .time_us = t_us,
@@ -171,7 +171,7 @@ static int32_t sweep(uint32_t arg)
 
         const uint16_t fwd = RfTx_ReadFwdDetRaw();
         const uint32_t t_us = HAL_GetTick() * 1000u;
-        g_rftest.adc_late += Ad7380_Capture(s_iq, pairs, CTRLF_ADC_RATE_HZ);
+        g_rftest.adc_late += Ad7380_Capture(s_iq, pairs, SCANNER_HW_ADC_RATE_HZ);
         capture_rec_t rec = {
             .time_us = t_us,
             .rf_hz = rf_hz,

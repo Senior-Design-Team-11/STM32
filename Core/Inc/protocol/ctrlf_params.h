@@ -6,7 +6,8 @@
 /* ---- Receiver ADC (AD7380) --------------------------------------------- */
 /* Playground uses 1 MS/s, but the scanner PCB reads both channels over one
  * SPI line (~27 MHz max), which caps the rate around 500-700 kS/s.
- * Keep in sync with SCANNER_HW_ADC_RATE_HZ in scanner_hw.h. */
+ * Design value. The board currently samples at SCANNER_HW_ADC_RATE_HZ (scanner_hw.h, lower:
+ * see there); capture files record the real rate, and the DSP takes fs as a parameter. */
 #define CTRLF_ADC_RATE_HZ            500000u
 #define CTRLF_DECIM_FACTOR           4u                      /* 500 kS/s -> 125 kS/s */
 #define CTRLF_IQ_RATE_HZ             (CTRLF_ADC_RATE_HZ / CTRLF_DECIM_FACTOR)  /* 125 kS/s, same as playground */

@@ -2,6 +2,7 @@
 #include "ad7380.h"
 #include "bno055.h"
 #include "capture_ram.h"
+#include "scanner_hw.h"
 #include "ctrlf_params.h"
 #include "dsp_detect.h"
 #include "dsp_frontend.h"
@@ -70,7 +71,7 @@ bool Locate_Start(void)
         return false;
     }
     s_home_hz = Lmx2571_FrequencyHz();
-    dsp_fe_init(&s_fe, (float)CTRLF_ADC_RATE_HZ);
+    dsp_fe_init(&s_fe, (float)SCANNER_HW_ADC_RATE_HZ);
     loc_cfg_t cfg;
     loc_default_cfg(&cfg);
     loc_init(&s_trk, &cfg);
@@ -122,10 +123,10 @@ static bool measure_channel(uint32_t k, float *amp_v, float *snr, float *phase, 
         return false;
     }
     HAL_Delay(LOCATE_SETTLE_MS);
-    *late += Ad7380_Capture(s_iq, LOCATE_PAIRS, CTRLF_ADC_RATE_HZ);
+    *late += Ad7380_Capture(s_iq, LOCATE_PAIRS, SCANNER_HW_ADC_RATE_HZ);
 
     dsp_fe_reset_settled(&s_fe);
-    dsp_dwell_clear(&s_dw, (float)CTRLF_ADC_RATE_HZ / (float)DSP_FE_DECIM);
+    dsp_dwell_clear(&s_dw, (float)SCANNER_HW_ADC_RATE_HZ / (float)DSP_FE_DECIM);
     if (dsp_fe_process(&s_fe, s_iq, LOCATE_PAIRS, false, &s_dw) != DSP_FE_OK) {
         return false;
     }

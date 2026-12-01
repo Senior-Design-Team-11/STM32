@@ -112,7 +112,7 @@ print_status() {   # optional: heartbeat from an earlier read, to check the loop
     if (( W[14] > 0 )); then
         printf 'Capture    : %d records, %d bytes, %d late samples%s\n' "${W[14]}" "${W[17]}" "${W[15]}" \
             "$( (( W[15] > 0 )) && echo "  <- sample timing NOT clean" || echo "")"
-        (( W[18] > 0 )) && printf 'ADC timing : %d ns per sample (budget 2000 ns at 500 kS/s)\n' "${W[18]}"
+        (( W[18] > 0 )) && printf 'ADC timing : %d ns per sample (budget 3000 ns at 333 kS/s)\n' "${W[18]}"
     fi
     if (( W[19] != 0 )); then
         local names=("off" "searching for the tag's tone" "tracking (sweep left/right past the tag)" "BEARING FOUND")

@@ -19,8 +19,14 @@
 /* Timer kernel clock: APB1 = 54 MHz with a /4 prescaler, so timers run at 2x = 108 MHz */
 #define SCANNER_HW_TIM_CLK_HZ        108000000u
 
-/* AD7380 per-channel sample rate. TODO(Max): 500 kS/s (Electrical Overview) vs >= 1 MS/s (RF TIDR 2.2) */
-#define SCANNER_HW_ADC_RATE_HZ       500000u
+/* AD7380 per-channel sample rate actually used by the hardware captures (rf_test, locate).
+ * The design value is CTRLF_ADC_RATE_HZ (500 kS/s), but on the board every sample overran
+ * its 2 us slot (measured 2388 ns per frame before the I-cache fix, and still all late
+ * after it: the SPI2 frame looks slower than the intended 27 MHz). 3 us per sample
+ * (108 MHz / 324) leaves margin; the tag tone is 2.1 kHz, so this is still plenty.
+ * Capture headers record this rate, so tools/replay.c and the DSP use the right value.
+ * TODO: scope SCLK on the AD7380; if it really is 27 MHz, go back to 500 kS/s. */
+#define SCANNER_HW_ADC_RATE_HZ       333333u
 
 /* Downlink: 10 kbit/s Manchester = 20 k chips/s */
 #define SCANNER_HW_DOWNLINK_BPS      10000u

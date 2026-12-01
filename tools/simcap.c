@@ -13,6 +13,7 @@
  *   --clock   tag clock error, e.g. -0.02 = 2% slow (default 0)
  *   --sweeps  how many 50-channel sweeps (default 1)
  *   --sys-ns  delay inside the scanner, ns (default 50)
+ *   --fs      ADC sample rate, S/s (default CTRLF_ADC_RATE_HZ; the board uses SCANNER_HW_ADC_RATE_HZ)
  *   --hops / --pairs   shape the sweep like the firmware's `sweep` command: N channels
  *             spread evenly over 0..49, in order, P samples each, no settle
  *             (default: all 50 channels shuffled, 10 ms each)
@@ -48,6 +49,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[a], "--sys-ns") && more) base.sys_delay_s = atof(argv[++a]) * 1e-9;
         else if (!strcmp(argv[a], "--hops") && more) hops = (uint32_t)atoi(argv[++a]);
         else if (!strcmp(argv[a], "--pairs") && more) pairs = (uint32_t)atoi(argv[++a]);
+        else if (!strcmp(argv[a], "--fs") && more) base.fs_hz = atof(argv[++a]);
         else if (argv[a][0] != '-' && !out) out = argv[a];
         else { fprintf(stderr, "usage: see tools/simcap.c\n"); return 2; }
     }
