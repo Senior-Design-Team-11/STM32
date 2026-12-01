@@ -230,7 +230,7 @@ switch ($Cmd) {
         $rate = [BitConverter]::ToUInt32($b, 12)
         $rf = [BitConverter]::ToUInt32($b, 32 + 12)
         $n = [BitConverter]::ToUInt16($b, 32 + 16)
-        $i = New-Object 'short[]' $n; $q = New-Object 'short[]' $n
+        $i = New-Object 'System.Int16[]' $n; $q = New-Object 'System.Int16[]' $n
         for ($k = 0; $k -lt $n; $k++) { $o = 60 + 4 * $k; $i[$k] = [BitConverter]::ToInt16($b, $o); $q[$k] = [BitConverter]::ToInt16($b, $o + 2) }
         Write-Host ""
         Write-Host ("Raw I/Q at {0:N3} MHz: {1} samples at {2} S/s (ADC codes, +-32768 = +-2.5 V)" -f ($rf / 1e6), $n, $rate)
