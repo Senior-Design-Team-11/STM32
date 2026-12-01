@@ -234,8 +234,12 @@ switch ($Cmd) {
         for ($k = 0; $k -lt $n; $k++) { $o = 60 + 4 * $k; $i[$k] = [BitConverter]::ToInt16($b, $o); $q[$k] = [BitConverter]::ToInt16($b, $o + 2) }
         Write-Host ""
         Write-Host ("Raw I/Q at {0:N3} MHz: {1} samples at {2} S/s (ADC codes, +-32768 = +-2.5 V)" -f ($rf / 1e6), $n, $rate)
-        Write-Host "     k       I       Q"
-        for ($k = 0; $k -lt [math]::Min($show, $n); $k++) { Write-Host ("{0,6} {1,7} {2,7}" -f $k, $i[$k], $q[$k]) }
+        Write-Host "Each sample is one 32-clock SPI frame on SDOA: RX word 1 = ADC A (Q), RX word 2 = ADC B (I)."
+        Write-Host "The firmware stores the words unchanged (16-bit two's complement), so the hex IS the raw RX data."
+        Write-Host "     k   RX1 (A)  RX2 (B)  |       I       Q"
+        for ($k = 0; $k -lt [math]::Min($show, $n); $k++) {
+            Write-Host ("{0,6}   0x{1:X4}   0x{2:X4}   | {3,7} {4,7}" -f $k, ([uint16]($q[$k] -band 0xFFFF)), ([uint16]($i[$k] -band 0xFFFF)), $i[$k], $q[$k])
+        }
         if (-not ([System.Management.Automation.PSTypeName]'IqStats').Type) { Add-Type -TypeDefinition $IqCode }
         $r = [IqStats]::Analyze($i, $q, $n, [double]$rate)
         Write-Host ""
