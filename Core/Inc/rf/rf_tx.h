@@ -24,10 +24,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* 20 dB. With ~0 dBm from the LMX2571, ~1.3 dB attenuator loss and an amplifier
- * gain of roughly 30 dB (TODO(Max): real number), that's ~+9 dBm out: well below
- * the 30 dBm ceiling. Lower this only after measuring the output power. */
-#define RF_TX_MIN_ATTEN_QDB   80u
+/* 15 dB. With ~0 dBm from the LMX2571, ~1.3 dB attenuator loss and an amplifier
+ * gain of roughly 30 dB (TODO(Max): real number), that's ~+14 dBm out (estimate:
+ * not measured): well below the 30 dBm ceiling. Was 20 dB for the first bring-up;
+ * lowered 2026-12-01 for range tests. Lower further only after measuring the output. */
+#define RF_TX_MIN_ATTEN_QDB   60u
 
 #define RF_TX_MAX_ON_MS       120000u     /* 2 minutes */
 

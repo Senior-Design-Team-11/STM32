@@ -255,7 +255,10 @@ static int32_t run(uint32_t cmd, uint32_t arg)
         if (!RfTx_IsOn()) {
             return RFTEST_ERR_TX_OFF;
         }
-        return Locate_Start() ? RFTEST_OK : RFTEST_ERR_ADC;
+        if (arg != 0u && (arg < 902000u || arg > 928000u)) {
+            return RFTEST_ERR_BAD_ARG;
+        }
+        return Locate_Start(arg * 1000u) ? RFTEST_OK : RFTEST_ERR_ADC;
     case RFTEST_CMD_LOCATE_STOP:
         return RFTEST_OK;                    /* stopped above */
     default:
@@ -279,7 +282,9 @@ static void update_status(void)
     g_rftest.rf_khz = (st & RFTEST_ST_PLL_LOCKED) ? Lmx2571_FrequencyHz() / 1000u : 0u;
     g_rftest.atten_qdb = Pe43711_Qdb();
     g_rftest.tx_ms_left = RfTx_MsLeft();
-    g_rftest.locate_state = (uint32_t)Locate_State();
+    /* low byte: locate_state_t; bits 16..31: phase in degrees (signed), see rf_test.h */
+    g_rftest.locate_state = (uint32_t)Locate_State()
+                            | ((uint32_t)(uint16_t)(int16_t)Locate_PhaseDeg() << 16);
     g_rftest.locate_count = Locate_Count();
     g_rftest.locate_heading_cdeg = Locate_HeadingCdeg();
     g_rftest.locate_bearing_cdeg = Locate_BearingCdeg();

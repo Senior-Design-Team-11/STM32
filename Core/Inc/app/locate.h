@@ -66,8 +66,11 @@ typedef enum {
     LOCATE_BEARING,             /* bearing valid */
 } locate_state_t;
 
-/* Start: PLL locked and amplifier on are required (checked by the caller). */
-bool Locate_Start(void);
+/* Start: PLL locked and amplifier on are required (checked by the caller).
+ * fixed_hz = 0: the normal 4 channels spread over the band.
+ * fixed_hz != 0: measure only at that frequency (for debugging the receiver, e.g. the
+ * I channel: with only Q working the phase reads +-90 deg and the strength fades). */
+bool Locate_Start(uint32_t fixed_hz);
 void Locate_Stop(void);         /* also returns the PLL to the frequency it started on */
 bool Locate_IsActive(void);
 
@@ -80,5 +83,7 @@ uint32_t Locate_Count(void);
 int32_t  Locate_HeadingCdeg(void);      /* last heading */
 int32_t  Locate_BearingCdeg(void);      /* -1 if none */
 uint32_t Locate_StrengthUv(void);       /* last combined strength, microvolts */
+int32_t  Locate_PhaseDeg(void);         /* phase on the strongest channel of the last reading,
+                                           degrees; +-90 only = only Q sees the tag */
 
 #endif

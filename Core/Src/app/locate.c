@@ -36,6 +36,8 @@ static uint32_t       s_count;
 static int32_t        s_heading_cdeg;
 static int32_t        s_bearing_cdeg = -1;
 static uint32_t       s_strength_uv;
+static int32_t        s_phase_deg;
+static uint32_t       s_fixed_hz;       /* 0 = spread channels */
 
 static int16_t     s_iq[2u * LOCATE_PAIRS];
 static dsp_fe_t    s_fe;
@@ -49,7 +51,7 @@ static locate_log_hdr_t *hdr(void)
 
 static uint32_t ch_hz(uint32_t k)
 {
-    return CTRLF_CH0_HZ + (uint32_t)k_ch[k] * CTRLF_CH_SPACING_HZ;
+    return s_fixed_hz ? s_fixed_hz : CTRLF_CH0_HZ + (uint32_t)k_ch[k] * CTRLF_CH_SPACING_HZ;
 }
 
 /* Retune with the transmitter blanked (attenuator at max) during the relock. */
@@ -62,11 +64,12 @@ static HAL_StatusTypeDef retune(uint32_t rf_hz)
     return st;
 }
 
-bool Locate_Start(void)
+bool Locate_Start(uint32_t fixed_hz)
 {
     if (s_active) {
-        return true;
+        Locate_Stop();
     }
+    s_fixed_hz = fixed_hz;
     if (Ad7380_Init() != HAL_OK) {
         return false;
     }
@@ -90,6 +93,7 @@ bool Locate_Start(void)
     s_count = 0;
     s_bearing_cdeg = -1;
     s_strength_uv = 0;
+    s_phase_deg = 0;
     s_last_ms = HAL_GetTick() - LOCATE_PERIOD_MS;
     s_state = LOCATE_SEARCHING;
     s_active = true;
@@ -182,7 +186,7 @@ void Locate_Poll(void)
 
     /* strength: RMS over the channels (see locate.h), SNR: mean */
     uint32_t late = 0;
-    float sum_a2 = 0.0f, sum_snr = 0.0f;
+    float sum_a2 = 0.0f, sum_snr = 0.0f, best_a = -1.0f, best_ph = 0.0f;
     uint32_t n_ok = 0;
     for (uint32_t k = 0; k < LOCATE_NUM_CH; k++) {
         float a, s, ph;                  /* locals: e is packed */
@@ -192,6 +196,10 @@ void Locate_Poll(void)
         e.amp_v[k] = a;
         e.snr[k] = s;
         e.phase_rad[k] = ph;
+        if (a > best_a) {
+            best_a = a;
+            best_ph = ph;
+        }
         sum_a2 += a * a;
         sum_snr += s;
     }
@@ -202,6 +210,7 @@ void Locate_Poll(void)
         const float amp = sqrtf(sum_a2 / (float)LOCATE_NUM_CH);
         const float snr = sum_snr / (float)LOCATE_NUM_CH;
         s_strength_uv = (uint32_t)(amp * 1e6f);
+        s_phase_deg = (int32_t)lroundf(best_ph * 57.29578f);
         if (heading_ok) {
             loc_add_strength(&s_trk, now, eul.heading, amp, snr);
         }
@@ -242,3 +251,4 @@ uint32_t Locate_Count(void)        { return s_count; }
 int32_t  Locate_HeadingCdeg(void)  { return s_heading_cdeg; }
 int32_t  Locate_BearingCdeg(void)  { return s_bearing_cdeg; }
 uint32_t Locate_StrengthUv(void)   { return s_strength_uv; }
+int32_t  Locate_PhaseDeg(void)     { return s_phase_deg; }

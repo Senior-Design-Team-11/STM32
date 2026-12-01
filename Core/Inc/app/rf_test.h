@@ -28,7 +28,8 @@ typedef enum {
     RFTEST_CMD_CAPTURE   = 7,   /* arg = number of 10 ms blocks, 1..6 (0 = 4). Result in g_ctrlf_capture */
     RFTEST_CMD_SWEEP     = 8,   /* ranging sweep, PLL on. arg = hops | first ch << 8 | last ch << 16
                                    (0 = 20 hops spread over channels 0..49). Result in g_ctrlf_capture */
-    RFTEST_CMD_LOCATE_START = 9, /* live direction finding (PLL + amplifier on). Log in g_ctrlf_capture */
+    RFTEST_CMD_LOCATE_START = 9, /* live direction finding (PLL + amplifier on). Log in g_ctrlf_capture.
+                                    arg = 0: 4 channels over the band; arg = kHz: that frequency only */
     RFTEST_CMD_LOCATE_STOP  = 10,
     RFTEST_CMD_ALL_OFF   = 99,
 } RfTest_Cmd;
@@ -74,7 +75,8 @@ typedef struct {
     uint32_t adc_readback;   /* 64  AD7380 CONFIGURATION2 readback (expect 0x?100) */
     uint32_t capture_bytes;  /* 68  bytes used in g_ctrlf_capture */
     uint32_t adc_ns_per_sample; /* 72  measured time per sample in the last capture (budget 2000) */
-    uint32_t locate_state;   /* 76  locate_state_t: 0 off, 1 searching, 2 tracking, 3 bearing */
+    uint32_t locate_state;   /* 76  bits 0..7: locate_state_t (0 off, 1 searching, 2 tracking, 3 bearing);
+                                    bits 16..31: phase on the strongest channel, degrees (int16) */
     uint32_t locate_count;   /* 80  readings logged */
     int32_t  locate_heading_cdeg; /* 84  last IMU heading, 0.01 deg */
     int32_t  locate_bearing_cdeg; /* 88  bearing to the tag, 0.01 deg, -1 = none yet */
