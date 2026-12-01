@@ -10,6 +10,9 @@
 #   .\tools\rftest.ps1 capture [N] [file]  record N x 10 ms of raw I/Q (default 4, max 6) -> file (default capture.bin)
 #   .\tools\rftest.ps1 sweep [file] [hops]  ranging sweep: hop across the band, one short block per channel
 #                                          (default sweep.bin, 20 hops spread over 902.75..927.25 MHz)
+#   .\tools\rftest.ps1 locate              live direction finding (PLL + amplifier on): sweep the
+#                                          scanner slowly left/right past the tag, watch the arrow
+#   .\tools\rftest.ps1 locate-dump [file]  stop it and save the log (default locate.bin)
 #   .\tools\rftest.ps1 off                 everything off (amplifier, then PLL)
 #
 # If PowerShell refuses to run scripts:  powershell -ExecutionPolicy Bypass -File .\tools\rftest.ps1 status
@@ -27,7 +30,7 @@ param(
 )
 $ErrorActionPreference = "Stop"
 
-$BoxAddr = 0x20020680        # g_rftest (96 bytes)
+$BoxAddr = 0x2002AB80        # g_rftest (96 bytes)
 $CapAddr = 0x200005A0        # g_ctrlf_capture
 $CapSize = 0x20000           # 128 KB
 
@@ -96,6 +99,7 @@ function Result-Text([int]$r) {
         '-7' { "not implemented yet" }
         '-8' { "AD7380 ADC didn't answer (CONFIGURATION2 readback 0x{0:X4}, expected 0x?100). RF board powered? J3 ribbon in?" -f $script:W[16] }
         '-9' { "capture buffer full" }
+        '-10' { "amplifier is off: run tx-on first" }
         default { "error $r" }
     }
 }
@@ -123,6 +127,13 @@ function Print-Status($prevHb) {
         $warn = if ($W[15] -gt 0) { "  <- sample timing NOT clean" } else { "" }
         Write-Host ("Capture    : {0} records, {1} bytes, {2} late samples{3}" -f $W[14], $W[17], $W[15], $warn)
         if ($W[18] -gt 0) { Write-Host ("ADC timing : {0} ns per sample (budget 2000 ns at 500 kS/s)" -f $W[18]) }
+    }
+    if ($W[19] -ne 0) {
+        $ls = @("off", "searching for the tag's tone", "tracking (sweep left/right past the tag)", "BEARING FOUND")[[int]$W[19]]
+        $b = Signed $W[22]
+        $bt = if ($b -ge 0) { "{0:N1} deg" -f ($b / 100.0) } else { "-" }
+        Write-Host ("Locate     : {0}; {1} readings; heading {2:N1} deg; bearing {3}; strength {4:N2} mV" -f `
+            $ls, $W[20], ((Signed $W[21]) / 100.0), $bt, ($W[23] / 1000.0))
     }
     Write-Host ("Last cmd   : {0} -> {1}  ({2} commands so far)" -f $W[6], (Result-Text (Signed $W[5])), $W[4])
     if ($null -ne $prevHb -and $W[12] -eq $prevHb) {
@@ -163,6 +174,15 @@ switch ($Cmd) {
     "tx-off"  { Send 4 0 }
     "pll-off" { Send 2 0 }
     "off"     { Send 99 0 }
+    "locate"  { Send 9 0 }
+    "locate-dump" {
+        Send 10 0
+        $file = if ($Arg1) { $Arg1 } else { "locate.bin" }
+        $path = [IO.Path]::GetFullPath((Join-Path (Get-Location) $file))
+        $out = Swd @("-u", (Hex $CapAddr), "$CapSize", $path)
+        if (-not (Test-Path $path)) { Write-Host $out; Write-Error "dump failed"; exit 1 }
+        Write-Host ("Saved " + $path + ". Push it and I'll plot strength vs heading.")
+    }
     { $_ -in "capture", "sweep" } {
         if ($Cmd -eq "capture") {
             $n = if ($Arg1) { [uint32]$Arg1 } else { 4 }
@@ -183,5 +203,5 @@ switch ($Cmd) {
             Write-Host "  build/host-tests/ctrlf_replay $file   and   python3 tools/plot_capture.py $file"
         }
     }
-    default { Get-Content $PSCommandPath | Select-Object -Skip 1 -First 11 | ForEach-Object { $_ -replace "^# ?", "" }; exit 1 }
+    default { Get-Content $PSCommandPath | Select-Object -Skip 1 -First 14 | ForEach-Object { $_ -replace "^# ?", "" }; exit 1 }
 }

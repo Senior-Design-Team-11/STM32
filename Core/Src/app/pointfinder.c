@@ -1,5 +1,6 @@
 #include "pointfinder.h"
 #include "bno055.h"
+#include "locate.h"
 #include "scanner.h"
 #include <math.h>
 #include <stdio.h>
@@ -59,6 +60,12 @@ HAL_StatusTypeDef PointFinder_Init(void)
 void PointFinder_Update(void)
 {
     if (!imuReady)
+    {
+        return;
+    }
+
+    /* While live direction finding runs, it owns the Finding screen arrow. */
+    if (Locate_IsActive())
     {
         return;
     }

@@ -3,6 +3,7 @@
 #include "capture_ram.h"
 #include "ctrlf_params.h"
 #include "lmx2571.h"
+#include "locate.h"
 #include "pe43711.h"
 #include "rf_bus.h"
 #include "rf_tx.h"
@@ -208,6 +209,11 @@ static int32_t sweep(uint32_t arg)
 
 static int32_t run(uint32_t cmd, uint32_t arg)
 {
+    /* Anything that retunes, switches the RF, or reuses the capture buffer ends a
+     * locate session first (status and atten changes may run alongside it). */
+    if (cmd != RFTEST_CMD_ATTEN && cmd != RFTEST_CMD_LOCATE_START) {
+        Locate_Stop();
+    }
     switch (cmd) {
     case RFTEST_CMD_PLL_ON: {
         const uint32_t khz = arg ? arg : DEFAULT_KHZ;
@@ -242,6 +248,16 @@ static int32_t run(uint32_t cmd, uint32_t arg)
         return capture(arg ? arg : CAPTURE_DEFAULT);
     case RFTEST_CMD_SWEEP:
         return sweep(arg);
+    case RFTEST_CMD_LOCATE_START:
+        if (!Lmx2571_IsPowered() || Lmx2571_FrequencyHz() == 0u) {
+            return RFTEST_ERR_PLL_OFF;
+        }
+        if (!RfTx_IsOn()) {
+            return RFTEST_ERR_TX_OFF;
+        }
+        return Locate_Start() ? RFTEST_OK : RFTEST_ERR_ADC;
+    case RFTEST_CMD_LOCATE_STOP:
+        return RFTEST_OK;                    /* stopped above */
     default:
         return RFTEST_ERR_UNKNOWN_CMD;
     }
@@ -263,6 +279,11 @@ static void update_status(void)
     g_rftest.rf_khz = (st & RFTEST_ST_PLL_LOCKED) ? Lmx2571_FrequencyHz() / 1000u : 0u;
     g_rftest.atten_qdb = Pe43711_Qdb();
     g_rftest.tx_ms_left = RfTx_MsLeft();
+    g_rftest.locate_state = (uint32_t)Locate_State();
+    g_rftest.locate_count = Locate_Count();
+    g_rftest.locate_heading_cdeg = Locate_HeadingCdeg();
+    g_rftest.locate_bearing_cdeg = Locate_BearingCdeg();
+    g_rftest.locate_strength_uv = Locate_StrengthUv();
 }
 
 void RfTest_Init(void)
@@ -293,6 +314,8 @@ void RfTest_Poll(void)
         g_rftest.cmd_count++;
         g_rftest.cmd = RFTEST_CMD_NONE;       /* tells the laptop we're done */
     }
+
+    Locate_Poll();
 
     const uint32_t now = HAL_GetTick();
     if (now - s_last_fwd_tick >= FWD_DET_PERIOD_MS) {

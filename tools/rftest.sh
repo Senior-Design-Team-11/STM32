@@ -12,6 +12,9 @@
 #                                      dump it to file (default capture.bin)
 #   tools/rftest.sh sweep [file] [hops] ranging sweep: hop across the band, one short block
 #                                      per channel (default sweep.bin, 20 hops over 902.75..927.25 MHz)
+#   tools/rftest.sh locate             live direction finding (PLL + amplifier on): sweep the
+#                                      scanner slowly left/right past the tag, watch the arrow
+#   tools/rftest.sh locate-dump [file] stop it and save the log (default locate.bin)
 #   tools/rftest.sh off                everything off (amplifier, then PLL)
 #
 # After a capture:  build/host-tests/ctrlf_replay capture.bin
@@ -87,6 +90,7 @@ result_text() {
         -7) echo "not implemented yet" ;;
         -8) echo "AD7380 ADC didn't answer (CONFIGURATION2 readback 0x$(printf %04X "${W[16]}"), expected 0x?100). RF board powered? J3 ribbon in?" ;;
         -9) echo "capture buffer full" ;;
+        -10) echo "amplifier is off: run tx-on first" ;;
         *) echo "error $1" ;;
     esac
 }
@@ -109,6 +113,14 @@ print_status() {   # optional: heartbeat from an earlier read, to check the loop
         printf 'Capture    : %d records, %d bytes, %d late samples%s\n' "${W[14]}" "${W[17]}" "${W[15]}" \
             "$( (( W[15] > 0 )) && echo "  <- sample timing NOT clean" || echo "")"
         (( W[18] > 0 )) && printf 'ADC timing : %d ns per sample (budget 2000 ns at 500 kS/s)\n' "${W[18]}"
+    fi
+    if (( W[19] != 0 )); then
+        local names=("off" "searching for the tag's tone" "tracking (sweep left/right past the tag)" "BEARING FOUND")
+        local b; b=$(signed "${W[22]}")
+        printf 'Locate     : %s; %d readings; heading %s deg; bearing %s; strength %s mV\n' "${names[W[19]]}" "${W[20]}" \
+            "$(echo "$(signed "${W[21]}") / 100" | bc -l | xargs printf '%.1f')" \
+            "$( (( b >= 0 )) && echo "$b / 100" | bc -l | xargs printf '%.1f deg' || echo -)" \
+            "$(echo "${W[23]} / 1000" | bc -l | xargs printf '%.2f')"
     fi
     printf 'Last cmd   : %d -> %s  (%d commands so far)\n' "${W[6]}" "$(result_text "$(signed "${W[5]}")")" "${W[4]}"
     if [[ -n "$prev_hb" ]] && (( W[12] == prev_hb )); then
@@ -159,5 +171,11 @@ case "${1:-status}" in
             echo "Next: build/host-tests/ctrlf_replay $OUT   and   python3 tools/plot_capture.py $OUT"
         fi ;;
     off)     send 99 0 ;;
-    *) sed -n '2,21p' "$0"; exit 1 ;;
+    locate)  send 9 0 ;;
+    locate-dump)
+        send 10 0
+        read -r CADDR CSIZE _ < <("$NM" -S "$ELF" | awk '$4 == "g_ctrlf_capture" {print $1, $2}')
+        swd -u "0x$CADDR" "$((16#$CSIZE))" "${2:-locate.bin}" >/dev/null
+        echo "Saved ${2:-locate.bin}" ;;
+    *) sed -n '2,24p' "$0"; exit 1 ;;
 esac
