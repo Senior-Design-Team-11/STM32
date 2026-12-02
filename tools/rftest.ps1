@@ -18,6 +18,10 @@
 #                                          first N raw I/Q samples (default 10) + the tag tone on I vs Q
 #   .\tools\rftest.ps1 locate-dump [file]  stop it and save the log (default locate.bin)
 #   .\tools\rftest.ps1 off                 everything off (amplifier, then PLL)
+#   TIDR demos (each prints a table and PASS/FAIL; optional dB = TX attenuation, default 20):
+#   .\tools\rftest.ps1 tidr-2.1 [dB]       generate: lock + transmit at 902.75 / 915 / 927.25 MHz, refuse 935 MHz
+#   .\tools\rftest.ps1 tidr-2.2 [dB]       receive: tag 20-30 cm away, tag tone received at all three frequencies
+#   .\tools\rftest.ps1 tidr-2.3 [dB]       tag: tag present -> detected, tag removed -> gone, put back -> detected
 #
 # If PowerShell refuses to run scripts:  powershell -ExecutionPolicy Bypass -File .\tools\rftest.ps1 status
 #
@@ -91,6 +95,34 @@ public static class IqStats {
         for (int k = 0; k < n; k++) { mi += i[k]; mq += q[k]; } mi /= n; mq /= n;
         for (int k = 0; k < n; k++) { si += (i[k]-mi)*(i[k]-mi); sq += (q[k]-mq)*(q[k]-mq); }
         return new double[] { bestF, ai2, aq, Math.Sqrt(ns / nn), ang, mi, Math.Sqrt(si/n), mq, Math.Sqrt(sq/n) };
+    }
+
+    // Hann-windowed version for the TIDR demos: low sidelobes, so a strong tone doesn't
+    // leak into the noise bins and cap the SNR. Amplitude in counts.
+    static void ProjW(short[] x, int n, double rate, double f, out double re, out double im) {
+        double m = 0; for (int k = 0; k < n; k++) m += x[k]; m /= n;
+        re = 0; im = 0;
+        for (int k = 0; k < n; k++) {
+            double w = 0.5 - 0.5 * Math.Cos(2 * Math.PI * k / (n - 1));
+            double a = -2 * Math.PI * f * k / rate, v = (x[k] - m) * w;
+            re += v * Math.Cos(a); im += v * Math.Sin(a);
+        }
+        re *= 4.0 / n; im *= 4.0 / n;
+    }
+    // Returns { tone Hz, tone amplitude (I and Q combined), noise amplitude, SNR dB }
+    public static double[] Snr(short[] i, short[] q, int n, double rate) {
+        double bestF = 0, bestP = -1;
+        for (double f = 1800; f <= 2600; f += 2) {
+            double ar, ai, br, bi; ProjW(i, n, rate, f, out ar, out ai); ProjW(q, n, rate, f, out br, out bi);
+            double p = ar*ar + ai*ai + br*br + bi*bi; if (p > bestP) { bestP = p; bestF = f; }
+        }
+        double ns = 0; int nn = 0;
+        foreach (double df in new double[] { -900, -700, -500, 500, 700, 900 }) {
+            double a, b, c, d; ProjW(i, n, rate, bestF + df, out a, out b); ProjW(q, n, rate, bestF + df, out c, out d);
+            ns += a*a + b*b + c*c + d*d; nn++;
+        }
+        double tone = Math.Sqrt(bestP), noise = Math.Max(Math.Sqrt(ns / nn), 1e-9);
+        return new double[] { bestF, tone, noise, 20 * Math.Log10(tone / noise) };
     }
 }
 "@
@@ -195,13 +227,79 @@ function Send([uint32]$cmd, [uint32]$arg) {
         Start-Sleep -Milliseconds 200
         Read-Box
         if ($script:W[2] -eq 0 -and $script:W[4] -ne $count) {
-            Write-Host ("-> " + (Result-Text (Signed $script:W[5])))
-            Print-Status $hb
+            if (-not $script:Quiet) {
+                Write-Host ("-> " + (Result-Text (Signed $script:W[5])))
+                Print-Status $hb
+            }
             return
         }
     }
     Write-Error "Firmware didn't pick up the command (main loop not running?)"
     exit 1
+}
+
+# ---- TIDR demos ---------------------------------------------------------------------
+$script:Quiet = $false
+$DemoMHz  = @("902.75", "915", "927.25")   # bottom, middle and top of the 902-928 MHz band
+$DetectDb = 15                              # tag tone counts as received above this SNR
+
+# Send a command without printing; returns the firmware's result code.
+function Send-Q([uint32]$cmd, [uint32]$arg) {
+    $script:Quiet = $true
+    try { Send $cmd $arg } finally { $script:Quiet = $false }
+    return (Signed $script:W[5])
+}
+
+# Tune to MHz with the amplifier off (never retune while transmitting). Returns the result code.
+function Tune([string]$mhz) {
+    Read-Box
+    if ($script:W[7] -band 1) { $null = Send-Q 4 0; return (Send-Q 6 (MHz-To-kHz $mhz)) }
+    return (Send-Q 1 (MHz-To-kHz $mhz))
+}
+
+# One 10 ms capture at the current frequency -> tag tone frequency and SNR.
+function Measure-Tone {
+    $r = Send-Q 7 1
+    if ($r -ne 0) { Write-Host ("  capture failed: " + (Result-Text $r)); return $null }
+    $late = $script:W[15]
+    $tmp = [IO.Path]::Combine([IO.Path]::GetTempPath(), "rftest_tidr.bin")
+    $null = Swd @("-u", (Hex $CapAddr), "20064", $tmp)
+    $b = [IO.File]::ReadAllBytes($tmp)
+    $rate  = [BitConverter]::ToUInt32($b, 12)
+    $rf    = [BitConverter]::ToUInt32($b, 32 + 12)
+    $n     = [BitConverter]::ToUInt16($b, 32 + 16)
+    $flags = [BitConverter]::ToUInt16($b, 32 + 18)
+    $n = [math]::Min([int]$n, [int](($b.Length - 60) / 4))
+    $i = New-Object 'System.Int16[]' $n; $q = New-Object 'System.Int16[]' $n
+    for ($k = 0; $k -lt $n; $k++) { $o = 60 + 4 * $k; $i[$k] = [BitConverter]::ToInt16($b, $o); $q[$k] = [BitConverter]::ToInt16($b, $o + 2) }
+    if (-not ([System.Management.Automation.PSTypeName]'IqStats').Type) { Add-Type -TypeDefinition $IqCode }
+    $s = [IqStats]::Snr($i, $q, $n, [double]$rate)
+    [pscustomobject]@{
+        MHz = $rf / 1e6; Locked = -not ($flags -band 8); ToneHz = $s[0]
+        Tone = $s[1]; Noise = $s[2]; SnrDb = $s[3]; Late = $late
+        Seen = ($s[3] -ge $DetectDb)
+    }
+}
+
+function Tone-Row([string]$label, $m) {
+    if (-not $m) { Write-Host ("  {0,-22} capture failed" -f $label); return }
+    $warn = if ($m.Late -gt 0) { "  (ADC timing not clean: $($m.Late) late samples)" } elseif (-not $m.Locked) { "  (PLL unlocked!)" } else { "" }
+    Write-Host ("  {0,-22} {1,8:N2} MHz  tone {2,6:N0} Hz  SNR {3,5:N1} dB  -> {4}{5}" -f `
+        $label, $m.MHz, $m.ToneHz, $m.SnrDb, $(if ($m.Seen) { "TAG RECEIVED" } else { "no tag signal" }), $warn)
+}
+
+function Verdict([bool]$ok, [string]$tidr) {
+    Write-Host ""
+    if ($ok) { Write-Host "  TIDR $tidr : PASS" -ForegroundColor Green }
+    else     { Write-Host "  TIDR $tidr : FAIL" -ForegroundColor Red }
+    Write-Host ""
+}
+
+function Demo-Header([string]$tidr, [string]$text, [uint32]$qdb) {
+    Write-Host ""
+    Write-Host "=== TIDR $tidr : $text ===" -ForegroundColor Cyan
+    Write-Host ("    TX attenuation {0} (safety minimum {1})" -f (Qdb-Text $qdb), (Qdb-Text $script:W[13]))
+    Write-Host ""
 }
 
 function MHz-To-kHz([string]$s) { [uint32][math]::Round([double]$s * 1000) }
@@ -278,5 +376,99 @@ switch ($Cmd) {
             Write-Host "  build/host-tests/ctrlf_replay $file   and   python3 tools/plot_capture.py $file"
         }
     }
-    default { Get-Content $PSCommandPath | Select-Object -Skip 1 -First 16 | ForEach-Object { $_ -replace "^# ?", "" }; exit 1 }
+    "tidr-2.1" {
+        # Generate: the synthesizer locks and the amplifier transmits at the bottom, middle and
+        # top of the band, and an out-of-band request is refused. Holds each frequency a few
+        # seconds so a spectrum analyzer can show it too.
+        $qdb = Db-To-Qdb $(if ($Arg1) { $Arg1 } else { "20" })
+        Read-Box; Demo-Header "2.1" "RF transceiver generates a 902-928 MHz signal" $qdb
+        $ok = $true
+        try {
+            foreach ($f in $DemoMHz) {
+                $r = Tune $f
+                Read-Box
+                $locked = ($r -eq 0) -and [bool]($script:W[7] -band 2)
+                $khz = $script:W[8]; $fwdOff = $script:W[10]
+                if ($locked) { $null = Send-Q 3 $qdb }
+                Start-Sleep -Seconds 3
+                Read-Box
+                $txOn = [bool]($script:W[7] -band 4); $fwdOn = $script:W[10]
+                $null = Send-Q 4 0
+                $rowOk = $locked -and $txOn -and ([math]::Abs([int]$khz - [int](MHz-To-kHz $f)) -le 1)
+                if (-not $rowOk) { $ok = $false }
+                Write-Host ("  {0,7} MHz requested   PLL {1,-24} amplifier {2,-4}  FWD_DET {3,4} -> {4,4} raw   {5}" -f `
+                    $f, $(if ($locked) { "locked at {0:N3} MHz" -f ($khz / 1000.0) } else { "NOT locked" }), `
+                    $(if ($txOn) { "ON" } else { "off" }), $fwdOff, $fwdOn, $(if ($rowOk) { "OK" } else { "FAIL" }))
+            }
+            $r = Tune "935"
+            Read-Box
+            $refused = ($r -ne 0) -and ($script:W[8] -ne 935000)
+            if (-not $refused) { $ok = $false }
+            Write-Host ("      935 MHz requested   {0}" -f $(if ($refused) { "refused (outside 902-928 MHz)   OK" } else { "NOT refused   FAIL" }))
+        } finally { $null = Send-Q 99 0 }
+        Write-Host ""
+        Write-Host "  FWD_DET rising when the amplifier turns on = power is going out at that frequency."
+        Write-Host "  For the strongest proof, have a spectrum analyzer on the antenna port while this runs."
+        Verdict $ok "2.1"
+    }
+    "tidr-2.2" {
+        # Receive: with the tag 20-30 cm away, the tag's tone comes back through the receiver
+        # at the bottom, middle and top of the band.
+        $qdb = Db-To-Qdb $(if ($Arg1) { $Arg1 } else { "20" })
+        Read-Box; Demo-Header "2.2" "RF transceiver receives a 902-928 MHz signal" $qdb
+        Write-Host "  Place the tag 20-30 cm in front of the antenna."
+        $null = Read-Host "  Press Enter to start"
+        $ok = $true
+        try {
+            foreach ($f in $DemoMHz) {
+                $r = Tune $f
+                if ($r -ne 0) { Write-Host ("  {0} MHz: {1}" -f $f, (Result-Text $r)); $ok = $false; continue }
+                $r = Send-Q 3 $qdb
+                if ($r -ne 0) { Write-Host ("  {0} MHz: {1}" -f $f, (Result-Text $r)); $ok = $false; continue }
+                Start-Sleep -Milliseconds 1000          # let the tag charge up
+                $m = Measure-Tone
+                $null = Send-Q 4 0
+                Tone-Row "$f MHz" $m
+                if (-not $m -or -not $m.Seen -or $m.Late -gt 0) { $ok = $false }
+            }
+        } finally { $null = Send-Q 99 0 }
+        Write-Host ""
+        Write-Host ("  The tag answers with a ~2.13 kHz tone; RECEIVED = more than {0} dB above the noise." -f $DetectDb)
+        Verdict $ok "2.2"
+    }
+    "tidr-2.3" {
+        # Tag: the scanner powers a compatible tag at 915 MHz and detects its response. The
+        # response disappears when the tag is taken away and comes back when it returns, so
+        # what's detected really is the tag (not interference or leakage).
+        $qdb = Db-To-Qdb $(if ($Arg1) { $Arg1 } else { "20" })
+        Read-Box; Demo-Header "2.3" "communicates with a compatible passive tag (915 MHz)" $qdb
+        $steps = @(
+            @{ Prompt = "Place the tag 20-30 cm in front of the antenna.";                 Label = "1. tag present";  Want = $true  },
+            @{ Prompt = "Take the tag away (out of the room, or more than 3 m) or cover it in foil."; Label = "2. tag removed";  Want = $false },
+            @{ Prompt = "Put the tag back 20-30 cm in front of the antenna.";              Label = "3. tag back";     Want = $true  }
+        )
+        $ok = $true
+        try {
+            $r = Tune "915"
+            if ($r -ne 0) { Write-Host ("  " + (Result-Text $r)); $ok = $false }
+            else {
+                foreach ($s in $steps) {
+                    Write-Host ("  " + $s.Prompt)
+                    $null = Read-Host "  Press Enter when ready"
+                    $r = Send-Q 3 $qdb
+                    if ($r -ne 0) { Write-Host ("  " + (Result-Text $r)); $ok = $false; break }
+                    Start-Sleep -Milliseconds 1000
+                    $m = Measure-Tone
+                    $null = Send-Q 4 0                   # amplifier off while you move the tag
+                    Tone-Row $s.Label $m
+                    if (-not $m -or $m.Seen -ne $s.Want) { $ok = $false }
+                    Write-Host ""
+                }
+            }
+        } finally { $null = Send-Q 99 0 }
+        Write-Host "  PASS = the tag's tone is there with the tag, gone without it, and back when it returns."
+        Write-Host "  (This is presence detection of the tag's backscatter; tag ID decoding isn't written yet.)"
+        Verdict $ok "2.3"
+    }
+    default { Get-Content $PSCommandPath | Select-Object -Skip 1 -First 23 | ForEach-Object { $_ -replace "^# ?", "" }; exit 1 }
 }
