@@ -1,0 +1,46 @@
+-> OK
+PLL        : off
+Amplifier  : off
+Attenuator : 31.75 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 410 / 4095 raw (0.330 V)
+Capture    : 1 records, 20060 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 99 -> OK  (91 commands so far)
+-> OK
+PLL        : off
+Amplifier  : off
+Attenuator : 31.75 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 449 / 4095 raw (0.362 V)
+Capture    : 4 records, 80144 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 7 -> OK  (92 commands so far)
+Dumping capture buffer -> C:\Users\maxva\OneDrive\Documents\Purdue\Senior-Design\outputs\tidr-checkoff-20261202-222205\powered-tag-rf-off.bin
+Saved C:\Users\maxva\OneDrive\Documents\Purdue\Senior-Design\outputs\tidr-checkoff-20261202-222205\powered-tag-rf-off.bin (131072 bytes). Copy it to the Mac and run:
+  build/host-tests/ctrlf_replay powered-tag-rf-off.bin   and   python3 tools/plot_capture.py powered-tag-rf-off.bin
+-> OK
+PLL        : powered, LOCKED at 915.000 MHz
+Amplifier  : off
+Attenuator : 31.75 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 422 / 4095 raw (0.340 V)
+Capture    : 4 records, 80144 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 1 -> OK  (93 commands so far)
+-> OK
+PLL        : powered, LOCKED at 915.000 MHz
+Amplifier  : off
+Attenuator : 31.75 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 433 / 4095 raw (0.349 V)
+Capture    : 4 records, 80144 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 7 -> OK  (94 commands so far)
+Dumping capture buffer -> C:\Users\maxva\OneDrive\Documents\Purdue\Senior-Design\outputs\tidr-checkoff-20261202-222205\powered-tag-pll-only.bin
+Saved C:\Users\maxva\OneDrive\Documents\Purdue\Senior-Design\outputs\tidr-checkoff-20261202-222205\powered-tag-pll-only.bin (131072 bytes). Copy it to the Mac and run:
+  build/host-tests/ctrlf_replay powered-tag-pll-only.bin   and   python3 tools/plot_capture.py powered-tag-pll-only.bin
+-> OK
+PLL        : off
+Amplifier  : off
+Attenuator : 31.75 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 413 / 4095 raw (0.333 V)
+Capture    : 4 records, 80144 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 99 -> OK  (95 commands so far)

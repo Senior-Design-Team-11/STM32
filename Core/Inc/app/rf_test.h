@@ -35,6 +35,7 @@ typedef enum {
 } RfTest_Cmd;
 
 /* result codes */
+#define RFTEST_ERR_DEV_ACTIVE   (-11)   /* return to Home for external RF commands */
 #define RFTEST_OK               0
 #define RFTEST_ERR_UNKNOWN_CMD  (-1)
 #define RFTEST_ERR_BAD_ARG      (-2)

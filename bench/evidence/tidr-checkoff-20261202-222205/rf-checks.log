@@ -1,0 +1,142 @@
+status
+PLL        : off
+Amplifier  : off
+Attenuator : 31.75 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 408 / 4095 raw (0.329 V)
+Last cmd   : 0 -> OK  (0 commands so far)
+
+pll-on 902.75
+-> OK
+PLL        : powered, LOCKED at 902.750 MHz
+Amplifier  : off
+Attenuator : 31.75 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 424 / 4095 raw (0.342 V)
+Last cmd   : 1 -> OK  (1 commands so far)
+
+tx-on 20
+-> OK
+PLL        : powered, LOCKED at 902.750 MHz
+Amplifier  : ON (auto-off in 119 s)
+Attenuator : 20.00 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 973 / 4095 raw (0.784 V)
+Last cmd   : 3 -> OK  (2 commands so far)
+
+capture 4 board-902.75MHz.bin
+-> OK
+PLL        : powered, LOCKED at 902.750 MHz
+Amplifier  : ON (auto-off in 115 s)
+Attenuator : 20.00 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 968 / 4095 raw (0.780 V)
+Capture    : 4 records, 80144 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 7 -> OK  (3 commands so far)
+Dumping capture buffer -> C:\Users\maxva\OneDrive\Documents\Purdue\Senior-Design\outputs\tidr-checkoff-20261202-222205\board-902.75MHz.bin
+Saved C:\Users\maxva\OneDrive\Documents\Purdue\Senior-Design\outputs\tidr-checkoff-20261202-222205\board-902.75MHz.bin (131072 bytes). Copy it to the Mac and run:
+  build/host-tests/ctrlf_replay board-902.75MHz.bin   and   python3 tools/plot_capture.py board-902.75MHz.bin
+
+off
+-> OK
+PLL        : off
+Amplifier  : off
+Attenuator : 31.75 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 412 / 4095 raw (0.332 V)
+Capture    : 4 records, 80144 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 99 -> OK  (4 commands so far)
+
+pll-on 915
+-> OK
+PLL        : powered, LOCKED at 915.000 MHz
+Amplifier  : off
+Attenuator : 31.75 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 423 / 4095 raw (0.341 V)
+Capture    : 4 records, 80144 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 1 -> OK  (5 commands so far)
+
+tx-on 20
+-> OK
+PLL        : powered, LOCKED at 915.000 MHz
+Amplifier  : ON (auto-off in 119 s)
+Attenuator : 20.00 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 938 / 4095 raw (0.756 V)
+Capture    : 4 records, 80144 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 3 -> OK  (6 commands so far)
+
+capture 4 board-915MHz.bin
+-> OK
+PLL        : powered, LOCKED at 915.000 MHz
+Amplifier  : ON (auto-off in 115 s)
+Attenuator : 20.00 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 939 / 4095 raw (0.757 V)
+Capture    : 4 records, 80144 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 7 -> OK  (7 commands so far)
+Dumping capture buffer -> C:\Users\maxva\OneDrive\Documents\Purdue\Senior-Design\outputs\tidr-checkoff-20261202-222205\board-915MHz.bin
+Saved C:\Users\maxva\OneDrive\Documents\Purdue\Senior-Design\outputs\tidr-checkoff-20261202-222205\board-915MHz.bin (131072 bytes). Copy it to the Mac and run:
+  build/host-tests/ctrlf_replay board-915MHz.bin   and   python3 tools/plot_capture.py board-915MHz.bin
+
+off
+-> OK
+PLL        : off
+Amplifier  : off
+Attenuator : 31.75 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 420 / 4095 raw (0.338 V)
+Capture    : 4 records, 80144 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 99 -> OK  (8 commands so far)
+
+pll-on 927.25
+-> OK
+PLL        : powered, LOCKED at 927.250 MHz
+Amplifier  : off
+Attenuator : 31.75 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 424 / 4095 raw (0.342 V)
+Capture    : 4 records, 80144 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 1 -> OK  (9 commands so far)
+
+tx-on 20
+-> OK
+PLL        : powered, LOCKED at 927.250 MHz
+Amplifier  : ON (auto-off in 119 s)
+Attenuator : 20.00 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 924 / 4095 raw (0.745 V)
+Capture    : 4 records, 80144 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 3 -> OK  (10 commands so far)
+
+capture 4 board-927.25MHz.bin
+-> OK
+PLL        : powered, LOCKED at 927.250 MHz
+Amplifier  : ON (auto-off in 115 s)
+Attenuator : 20.00 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 922 / 4095 raw (0.743 V)
+Capture    : 4 records, 80144 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 7 -> OK  (11 commands so far)
+Dumping capture buffer -> C:\Users\maxva\OneDrive\Documents\Purdue\Senior-Design\outputs\tidr-checkoff-20261202-222205\board-927.25MHz.bin
+Saved C:\Users\maxva\OneDrive\Documents\Purdue\Senior-Design\outputs\tidr-checkoff-20261202-222205\board-927.25MHz.bin (131072 bytes). Copy it to the Mac and run:
+  build/host-tests/ctrlf_replay board-927.25MHz.bin   and   python3 tools/plot_capture.py board-927.25MHz.bin
+
+off
+-> OK
+PLL        : off
+Amplifier  : off
+Attenuator : 31.75 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 415 / 4095 raw (0.334 V)
+Capture    : 4 records, 80144 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 99 -> OK  (12 commands so far)
+
+off
+-> OK
+PLL        : off
+Amplifier  : off
+Attenuator : 31.75 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 409 / 4095 raw (0.330 V)
+Capture    : 4 records, 80144 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 99 -> OK  (13 commands so far)
+

@@ -1,4 +1,5 @@
 #include "scanner.h"
+#include "scanner_diag.h"
 #include "ili9341.h"
 #include "ft6206.h"
 #include <math.h>
@@ -46,7 +47,8 @@ typedef enum
     SCREEN_KEYBOARD,
     SCREEN_FINDING, //arrow screen
     SCREEN_LIST,
-    SCREEN_DETAILS
+    SCREEN_DETAILS,
+    SCREEN_DEV
 } Screen;
 
 //keyboard uses
@@ -99,6 +101,7 @@ static uint8_t wasTouched = 0;
 
 //320 x 240 
 /* Home screen */
+static const UI_Button btnDev = {268, 4, 48, 34, "DEV", ILI9341_NAVY};
 static const UI_Button btnSearch = {  60,  70, 200, 45, "SEARCH", ILI9341_BLUE };
 static const UI_Button btnEdit   = {  60, 125, 200, 45, "EDIT",   ILI9341_BLUE };
 static const UI_Button btnView   = {  60, 180, 200, 45, "VIEW",   ILI9341_BLUE };
@@ -235,6 +238,7 @@ static void DrawHome(void)
 
     DrawCenteredText(20, SCANNER_PROJECT_NAME, ILI9341_WHITE, 3);
 
+    UI_DrawButton(&btnDev);
     UI_DrawButton(&btnSearch);
     UI_DrawButton(&btnEdit);
     UI_DrawButton(&btnView);
@@ -631,6 +635,7 @@ static void ShowScreen(Screen screen)
 
     switch (screen)
     {
+        case SCREEN_DEV:      Bench_Enter();        break;
         case SCREEN_HOME:     DrawHome();           break;
         case SCREEN_KEYBOARD: DrawKeyboardScreen(); break;
         case SCREEN_FINDING:  DrawFinding();        break;
@@ -748,7 +753,11 @@ static void OpenDetails(int16_t index)
 
 static void OnPressHome(int16_t x, int16_t y)
 {
-    if (UI_ButtonContains(&btnSearch, x, y))
+    if (UI_ButtonContains(&btnDev, x, y))
+    {
+        ShowScreen(SCREEN_DEV);
+    }
+    else if (UI_ButtonContains(&btnSearch, x, y))
     {
         OpenKeyboard(KB_SEARCH);
     }
@@ -949,10 +958,27 @@ HAL_StatusTypeDef Scanner_Init(void)
 }
 
 
+bool Scanner_InDeveloperMenu(void)
+{
+    return currentScreen == SCREEN_DEV;
+}
+
+static void CloseDeveloperMenu(void)
+{
+    Bench_Leave();
+    ShowScreen(SCREEN_HOME);
+}
+
 void Scanner_Update(void)
 {
     int16_t x;
     int16_t y;
+
+    if (Bench_TakeNavigation(currentScreen == SCREEN_HOME, currentScreen == SCREEN_DEV))
+    {
+        if (currentScreen == SCREEN_DEV) CloseDeveloperMenu();
+        else ShowScreen(SCREEN_DEV);
+    }
 
     if (FT6206_GetScreenTouch(&x, &y))
     {
@@ -961,6 +987,7 @@ void Scanner_Update(void)
         {
             switch (currentScreen)
             {
+                case SCREEN_DEV:      if (Bench_Press(x, y)) CloseDeveloperMenu(); break;
                 case SCREEN_HOME:     OnPressHome(x, y);     break;
                 case SCREEN_KEYBOARD: OnPressKeyboard(x, y); break;
                 case SCREEN_FINDING:  OnPressFinding(x, y);  break;
@@ -976,6 +1003,7 @@ void Scanner_Update(void)
         wasTouched = 0;
     }
 
+    if (currentScreen == SCREEN_DEV) Bench_Update();
     HAL_Delay(10);
 }
 

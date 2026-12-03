@@ -1,0 +1,1 @@
+PASS Home renders DEV, SEARCH, EDIT and VIEW. DEV enters diagnostics, HOME returns, VIEW opens the item list. Host uses a diagnostics stub and the integrated scanner touch dispatch.

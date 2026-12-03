@@ -1,0 +1,14 @@
+
+=== TIDR 2.2 : RF transceiver receives a 902-928 MHz signal ===
+    TX attenuation 20.00 dB (safety minimum 15.00 dB)
+
+  Place the tag 20-30 cm in front of the antenna.
+
+  902.75 MHz               902.75 MHz  tone  2,074 Hz  SNR  14.7 dB  -> no tag signal
+  915 MHz                  915.00 MHz  tone  2,084 Hz  SNR  10.2 dB  -> no tag signal
+  927.25 MHz               927.25 MHz  tone  2,074 Hz  SNR  11.5 dB  -> no tag signal
+
+  The tag answers with a ~2.13 kHz tone; RECEIVED = more than 15 dB above the noise.
+
+  TIDR 2.2 : FAIL
+

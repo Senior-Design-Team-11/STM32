@@ -1,0 +1,20 @@
+{
+  "uid": [
+    "002A0031",
+    "34335102",
+    "39303536"
+  ],
+  "original_sha256": "20e94e7882bdf5e9168bf185e51abca3b4fcfb4019330231cfefce98e952b09f",
+  "previous_sha256": "69206bdf75564ee452bd37417af321f51705bfd12f064b18e043a316967d2587",
+  "image_sha256": "fadf5cf04b1fcf22cad314586c568bf381fd05ec90abc56447e643172c26c7fc",
+  "full_flash_sha256": "d36cf5b0b3748b166787c70ee73b5087f84507bad6451e2c892c7616ff193a63",
+  "image_bytes": 88760,
+  "full_readback_bytes": 1048576,
+  "preserved_from": "0x08018000",
+  "swd_capture": "0x200005a0",
+  "swd_mailbox": "0x2002ab80",
+  "first_integrated_sha256": "3096c2a450b70dc086ce61598833839ec4825cb7257b7e0b67f4fe6cfa016e32",
+  "second_integrated_sha256": "d6bb553d3a4e03a7802a96012cdc66a2d8f4389e33c7c58785b5db0a901a29cc",
+  "prior_detector_build_sha256": "792a85d94889a035a54c888c4e526e166d8908c39c58753d3c91dfb2914253c3",
+  "verified_at": "2026-12-02T23:28:10.820643-05:00"
+}

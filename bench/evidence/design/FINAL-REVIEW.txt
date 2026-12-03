@@ -1,0 +1,362 @@
+PASSIVE TAG V1 - FINAL PRE-ORDER REVIEW
+4 November 2026
+
+DISPOSITION: HOLD the present design for electrical corrections before calling
+it order-ready. Connectivity and fabrication exports pass; autonomous passive
+operation is not established. This can become a useful tuning prototype, but
+the power bypassing, unnecessary load and supply limiting need attention.
+
+This was a review, not a redesign. Source schematic, PCB and production files
+were not edited. SHA-256 checks confirm the reviewed source files remained
+unchanged. Evidence and reproducible scripts are in this directory.
+
+Scope: all 53 components, schematic netlist, PCB pads/tracks/planes, programming,
+RF/harvesting/detection theory, production copper/mask/outline/drills and BOM.
+User confirmed current production files and intentional hand population of DNP
+tuning parts. USB-C probe description is consistent with STLINK-V3MINIE; exact
+label and cable part number were not available. No physical hardware measurements,
+full populated-board EM simulation, firmware validation, or assembler preview
+were performed. Exact purchased part numbers and factory stackup were not supplied.
+
+1. FINDINGS TO RESOLVE BEFORE RELEASE
+
+A. Add local supply bypassing and correct MCU bypass values.
+
+U3 pin 1 (/VDD_SW) connects only to R15=0 ohm. There is no local capacitor on
+that rail. U2 pin 5 (/VDD_COMP) similarly connects only to R14=0 ohm. C18 is
+the remote shared reservoir, not a local RF-switch/comparator bypass. ADI
+explicitly requires VDD-to-GND decoupling; TI recommends 100 nF at the comparator
+in noisy/high-impedance supply conditions such as this energy harvester.
+
+Add a ceramic bypass at U3 pin 1 to its ground return, and 100 nF at U2 pins
+5/2, with short loops. Select the U3 bypass network against its RF layout and
+device guidance; 100 nF is a sensible local supply starting value, not an RF
+matching calculation. Place these close to the IC, after R14/R15.
+
+C20/C21/C22 are all 10 nF. ST's power-supply scheme specifies 100 nF for each
+VDD pair plus 4.7 uF bulk, and 10 nF + 1 uF for VDDA/VREF+. By placement C20 is
+beside VDD17, C22 beside VDD1, and C21 beside VDDA5. Change C20/C22 to 100 nF,
+retain the VDDA 10 nF and add its 1 uF, and provide suitable local MCU bulk.
+C18 is about 15 mm from the MCU center, across the distribution network.
+Account for the added capacitance in cold-start energy/time calculations.
+
+Sources: [1] Fig.12/p.40, [2] pin-function table/p.6, [3] layout section.
+
+B. R8 consumes harvested power without providing a useful function.
+
+U1 is XC6135C25A9R-G: CMOS, active-low, nominal 2.5 V detector, approximately
+5% hysteresis. Its RESET_B output goes only to R7 (DNP pull-up) and R8 (fitted
+100 kohm pulldown). It reaches neither the MCU nor a power-enable circuit.
+When the output is high, R8 draws approximately VDD/100k: 25 uA / 62.5 uW at
+2.5 V, or 26.25 uA / 68.9 uW at the nominal 2.625 V rising release point.
+The 2.5 V arithmetic is a high-output power estimate; after a cold start this
+part normally releases above its falling threshold, not exactly at 2.5 V.
+
+Make R8 DNP/remove it unless a specific functional use is added. R7 should
+remain DNP for the present CMOS-output device. If U1 remains unused, omit it
+as well or give it a deliberate purpose. This is separate from the already
+intentional tuning DNPs R1/R5/R10/R16/R7; R8 is NOT presently DNP.
+
+Do not simply tie this push-pull output to bidirectional NRST/probe reset.
+A startup redesign needs compatible reset/output topology, threshold margins
+and hysteresis. Source: [4].
+
+C. There is no demonstrated upper limit on the harvested supply.
+
+D9 charges C18/VDD directly. R13/R14/R15 are zero-ohm distribution links,
+not regulators. U1 is a voltage detector, not a voltage clamp. ADG902's
+specified supply is 1.65-2.75 V; STM32U031's is 1.71-3.6 V. A close reader,
+light load or different modulation state can raise rectifier voltage. There
+is no measured or modeled worst-case rail bound in the release evidence.
+
+Add/validate a low-leakage limiting or regulating solution with worst-case
+voltage below the switch's 2.75 V operating ceiling. Evaluate its leakage,
+startup behavior and effect on harvesting. An arbitrary low-voltage Zener is
+not automatically suitable at microamp currents. If regulating only the
+switch, also respect CTRL's relation to switch VDD and power sequencing.
+Do not power the assembled shared rail at 3.3 V for programming or debugging.
+3.3 V exceeds the switch's specified operating range; it is not necessarily
+an immediate absolute-maximum failure (the VDD absolute maximum is 4 V).
+
+Sources: [1], [2].
+
+D. Cold-start control remains unimplemented/unproven.
+
+The MCU, comparator and RF switch are connected to C18 throughout charge-up.
+The disconnected supervisor cannot hold the load off until sufficient energy
+is stored. A firmware-first strategy can be possible, but no measured startup
+current, firmware startup path, BOR settings or complete startup simulation
+was supplied. Repeated boot/brownout can prevent the rail ever reaching the
+intended operating voltage at weak RF input.
+
+Choose and validate an explicit policy: e.g. a low-leakage hysteretic load
+enable, or demonstrably low-energy firmware startup with appropriate BOR and
+sleep behavior. Holding reset is not equivalent to disconnecting MCU power;
+include reset-state current. Define U3 CTRL during boot and sleep, since
+SW_CTRL has no external bias and PB3's reset state does not establish a driven
+logic level. Any added pull must meet worst-case leakage/logic thresholds
+without consuming an unacceptable fraction of harvested power.
+
+For scale, nominal 4.7 uF stores 14.7 uJ at 2.5 V and yields only 7.1 uJ from
+2.5 down to 1.8 V, before DC-bias derating. A nominal 2.625-to-2.5 V supervisor
+window stores only about 1.5 uJ. Neither is a measured packet-energy budget.
+More capacitance increases energy per burst and charging time; it cannot
+repair an average-power deficit.
+
+E. Review the deliberately broad solder-mask openings with assembly in mind.
+
+F.Mask rectangle (134.5,50) to (173,78) mm covers the entire rectifier ladder
+as well as the right antenna. Expanded DRC reports 199 mask-bridge warnings,
+principally because this single opening spans separate nets. This does NOT
+mean 199 actual copper shorts. It does remove mask dams around the RF ladder,
+making solder spread/bridging and contamination more likely and clipping its
+silkscreen. The antenna openings may be deliberate; confirm the ladder opening
+is deliberate too. Prefer defined component-pad openings in the assembly area
+where possible, with the final mask/copper finish represented in the RF model.
+
+2. PROGRAMMING INTERFACE - ELECTRICAL PINOUT PASSES
+
+TC2030 pad    Actual connection                     Assessment
+1            VDD, through R13=0 to MCU supply       Correct voltage reference
+2            SWDIO -> U4 pin23/PA13                 Correct
+3            Unconnected RESET                     Optional recovery omitted
+4            SWCLK -> U4 pin24/PA14                 Correct
+5            GND -> MCU ground                     Correct
+6            Unconnected SWO                       Not needed for SWD programming
+
+NRST is NOT required for normal SWD programming. Leaving pad3 and U4 pin4
+unconnected is not a basic-programming blocker. It removes connect-under-reset
+recovery, useful if firmware reconfigures SWD or enters low-power mode early.
+No NRST change is required merely to make SWD electrically valid.
+
+SWDIO and SWCLK are short top-layer routes: approximately 11.32 and 13.14 mm,
+0.2 mm wide, without signal vias. No shorts/unrouted items were found. Tight
+length matching is unnecessary for these routes. Start bring-up with a modest
+SWD clock and firmware that leaves debug access available.
+
+J1 uses the standard six 0.7874 mm contact pads, 1.27 mm pitch, and three
+0.9906 mm alignment holes. Production NPTH file correctly contains all three
+at 0.991 mm. Pads have F.Cu/F.Mask and NO F.Paste. No pin-order reversal was
+found. No physical cable/retaining-clip fit test was possible.
+
+Use TC2030-CTX-NL-STDC14 for a direct STDC14-to-six-pad ARM SWD cable, or an
+adapter with the same mapping. Generic 'TC2030-NL' identifies a connector
+family, not the debugger-end connector or wiring. Source: [5], [6].
+
+The USB-C model is consistent with STLINK-V3MINIE (1.65-3.6 V targets). Original
+STLINK-V3MINI uses Micro-B and specifies 3-3.6 V targets. Confirm label before
+connecting. Supply the tag externally at a controlled voltage such as 2.5 V,
+with shared ground; VTref senses the target, it does not supply it. Provide
+accessible power/ground contacts or an appropriate fixture. If R13 is removed
+for isolated MCU powering, J1.1 currently senses the raw rail, so sense wiring
+must follow the actual MCU supply. Sources: [7], [8].
+
+U4 pin31/PF3-BOOT0 is unconnected. Program/verify option-byte boot selection
+for main flash (nBOOT_SEL=1, nBOOT0=1), instead of relying on a floating BOOT0
+pin if legacy pin selection is enabled. Preserve recovery during development.
+Source: [9]. The datasheet's pin table confirms PF3-BOOT0 at pin31; some web
+figure extraction incorrectly labels that pin PB8.
+
+3. COMPONENT-BY-COMPONENT COVERAGE
+
+References                    Result / condition
+D1,D3,D4,D5,D6,D7,D8,D9       Eight positive voltage-doubler stages. Pin1 anode,
+                              pin3 junction, pin2 cathode mapping agrees with
+                              BAT15-04W series pair. Output D9.2 -> C18/VDD.
+                              Use exact BAT15-04W SOT323 ordering code,
+                              BAT1504WH6327XTSA1, not a common-cathode variant.
+                              Leakage and 4 V diode reverse rating matter.
+C1,C4,C6,C9,C11,C13,C15,C17   100 pF pump capacitors from RF1 to each stage
+                              junction. Correct ladder connectivity.
+C2,C5,C8,C10,C12,C14,C16      100 pF stage storage/filter capacitors to GND.
+                              Correct ladder connectivity. Specify C0G/NP0
+                              RF parts; exact ESR/ESL/SRF/tolerance required.
+C18                           4.7 uF 0805 storage to GND. Polarity not an issue
+                              for an MLCC. Select voltage rating and effective
+                              capacitance at bias; nominal value is not enough.
+D2,C3,R4                      Positive envelope detector: D2.1=RF1, D2.3=
+                              envelope, C3=4.7 pF and R4=470k to GND. Unused
+                              D2.2 open is intentional, not an unrouted fault.
+R6,C7                         10 Mohm / 33 pF delayed baseline to U2 minus.
+                              330 us nominal time constant. High impedance
+                              makes board cleanliness/parasitics important.
+U2                            TLV7031 DBV/SOT23-5 pinout correct: output1,
+                              GND2, plus3, minus4, supply5. Push-pull DATA
+                              output goes to PB4. Do not substitute TLV7031S,
+                              TLV7031L or X2SON without remapping. Add bypass.
+U3                            ADG902BRMZ MSOP-8 mapping correct: VDD1, CTRL2,
+                              RF1=4, RF2=8, grounds3/5/6/7. Ground pins routed.
+                              RF2 intentionally open; no automatic fault.
+                              Supply/CTRL limits and local bypass unresolved.
+U4                            STM32U031K8U-family 32-pin 5x5 QFN: VDD1/17,
+                              VDDA5, VSS16/32/EP33 connected correctly.
+                              SW_CTRL=PB3.26, DATA=PB4.27, ID_SET=PB5.28,
+                              LED=PA9.19. Internal clock operation possible.
+                              PB3 supports LPTIM1_CH3 (AF2), useful for low-
+                              power modulation; actual firmware unverified.
+                              Select a complete orderable suffix, e.g. K8U6
+                              if its temperature grade meets requirements.
+U1                            Correct nominal rail-sense pin connections and
+                              ground-connected center pad for USPQ-4B05.
+                              Custom land dimensions align with the published
+                              0.65 mm pitch / 1.30 mm land-envelope scale;
+                              exact stencil/assembly approval remains with fab.
+                              Output is functionally unused; see findings.
+C20,C21,C22                   All 10 nF on MCU rail. Revise per finding A.
+R13,R14,R15                   Zero-ohm supply isolation/current measurement
+                              links. Correct connectivity; provide no clamp.
+R2,R3,R9                      Fitted zero-ohm RF links. ANT+ via R2 to RF1,
+                              ANT- via R3 to GND, RF1 via R9 to U3 RF1.
+R1,R5,R10,R16                 Intentional DNP tuning shunts. Never populate
+                              all with their placeholder 0-ohm values: R1
+                              shorts the antenna; R5/R16/R10 shunt RF to GND.
+R7                            DNP 100k pull-up on supervisor CMOS output.
+R8                            Fitted 100k pulldown; remove/DNP as described.
+R11,D10                       10k current limit and red LED from PA9 to GND.
+                              Electrical polarity works if LED cathode is pad1
+                              and anode pad2. Net names LED_A/LED_C are reversed
+                              relative to diode polarity, but this is naming,
+                              not a reversed series circuit. Exact LED absent.
+                              Keep LED off for harvesting/range measurements.
+R12,SW1                       1 Mohm pulldown on PB5/ID_SET; switch to MCU VDD.
+                              About 2.5 uA only while held at 2.5 V. Debounce
+                              in firmware. PTS526 family has lead/height/ground
+                              variants: select exact MPN matching the four-pad
+                              6.0 x 3.7 mm center spacing of this footprint.
+J1                            Reviewed above. Bare programming footprint;
+                              no connector part is soldered here.
+
+All 53 references are covered by this table. Exact resistor/capacitor/LED
+manufacturers, tolerances, ratings and purchasing stock cannot be approved
+from generic values and blank LCSC part-number fields alone.
+
+4. RF AND SYSTEM THEORY
+
+Topology: meander antenna -> R2/R3 tuning interface -> shared RF1 bus feeding
+eight rectifier stages, the envelope detector, and ADG902 via R9. This is a
+backscatter tag, so the reader's carrier must stay on during a reply.
+
+The ADG902 is reflective; RF2-open operation can produce different antenna
+loads. It is not automatically an error. Neither state is an ideal open or
+short at 915 MHz: switch capacitance, interconnect and the loaded rectifier
+determine the actual complex reflection difference. Measure both impedance
+states with the rectifier operating. A 50-ohm insertion-loss specification
+does not validate this nonlinear, intentionally mismatched application.
+
+The shared RF bus and rectifier are physically distributed. The recorded
+track-segment totals are RF1 12.49 mm and switch-side /RF_IN 3.89 mm, but those
+totals exclude connected copper graphics forming the bus/antenna; they must
+NOT be quoted as complete electrical path lengths. The roughly 20 mm ladder,
+package parasitics and ground-arm connection belong in the assembled RF model.
+No unsupported assertion of '50-ohm routing' is made for this topology.
+
+The 30 October matching study explicitly did not change KiCad. Current R2
+remains 0 ohm and R5 DNP. That study proposed R2=1.0 pF C0G and R5=6.8 nH
+high-Q as a FIRST BENCH TRIAL, retaining R1/R10/R16 DNP and R3/R9=0. Its source
+impedance estimate was approximately 43.7+j264.7 ohm at 915.625 MHz. The study
+is a lumped/nonlinear screening calculation using reduced EM data, not a full
+populated-board EM/circuit validation or cold-start simulation. Do not release
+its tuning values as guaranteed final values or silently replace this BOM.
+
+Its approximate gross DC current at 2.5 V was 1.3-2.9 uA at -10 dBm and
+28.8-38.5 uA at -5 dBm for the candidate match, depending on switch state.
+Those are gross simulated currents before MCU and other electronics. R8
+alone is comparable to the -5 dBm result. A 52 uA/MHz representative MCU run
+figure gives roughly 130 uW at 1 MHz/2.5 V, so low-duty-cycle operation and
+actual measured packet/boot energy are essential. No 3 m/5 m/8 m range is
+certified by this review. See ../tag-matching-2026-10-30/MODEL-NOTES.txt.
+
+Envelope detector screening: R4*C3 = 2.21 us (about 72 kHz pole, ignoring
+diode/source/parasitic effects). R6*C7 = 330 us (about 482 Hz). Fast envelope
+versus delayed baseline is a plausible ASK slicer, especially for balanced
+coding. Comparator delay, offset and hysteresis set the minimum useful
+envelope swing; long runs and weak overdrive must be tested. This calculation
+does not establish 50 kb/s operation, sensitivity or packet-error performance.
+
+Layout: MCU and switch have local ground copper/vias, and the meander antenna
+area is largely free of a bottom ground plane. Do not indiscriminately extend
+ground under the radiator or change the ground-arm geometry. Final laminate,
+mask, finish, nearby material, mounting hardware and measurement cable loading
+can detune the antenna. Use the intended mechanical configuration for tuning.
+
+5. FABRICATION / RELEASE CHECK RESULTS
+
+- KiCad 10.0.6 DRC with zone refill, all severities and schematic parity:
+  zero reported violations, zero unconnected items, zero parity differences.
+- ERC: zero nonexcluded violations; two excluded single-use global antenna
+  labels. Their exclusions do not hide a functional connectivity issue.
+- Existing project disables several checks. A separate review-copy re-enabled
+  them and used 0.127 mm global clearance / 0.15 mm silk clearance. Existing
+  default net-class clearance remains 0.2 mm. No copper-clearance, hole,
+  outline or connectivity violations appeared under these settings.
+- Expanded results: 199 mask-bridge, 102 silk-over-copper, 28 silk-overlap,
+  one silk-edge warning. Two missing-custom-library warnings arise from the
+  relocated review copy and are not missing production footprints.
+- Fresh F.Cu/B.Cu/F.Mask/B.Mask/Edge.Cuts exports match production ZIP exactly
+  after removing timestamps/project metadata and normalizing Gerber attribute
+  syntax (comment form versus X2 form). This supports the user's confirmation
+  that production geometry is current.
+- Fresh PTH and NPTH drill commands/tools/coordinates match production after
+  ignoring comments. Tag-Connect holes are present and non-plated.
+- All placement XY coordinates match current PCB footprints within 0.002 mm.
+  Vendor-normalized rotation conventions were NOT independently signed off;
+  verify pin1/diode orientation in the assembler's preview using exact MPNs.
+- Placement file excludes the five DNPs, but BOM includes them and all LCSC
+  fields are blank. User plans to fit optional parts by hand: record DNP in
+  assembler instructions or remove those rows from its assembly BOM. J1 is
+  not a physical purchased part even though present in positions.csv.
+- Board is two-layer, nominal 0.8 mm total; file defines 0.71 mm FR4 core,
+  35 um copper each side, and epsilon_r=4.5 as a design assumption. Explicitly
+  order the intended thickness/copper/material, not a factory-default 1.6 mm
+  board. Confirm actual dielectric/finish against the RF model. Gerbers alone
+  do not guarantee stackup. Copper finish currently says 'None' in the file.
+
+6. RELEASE ACTIONS AND FIRST-HARDWARE TESTS
+
+Before ordering a corrected prototype:
+1) Add U2/U3 local bypasses and correct MCU decoupling.
+2) Make R8 DNP; settle U1's actual purpose and cold-start policy.
+3) Bound/protect VDD so U3 stays within its specified operating range.
+4) Resolve RF-ladder mask openings and complete exact assembly part selection.
+5) Refill, rerun ERC/DRC/parity, regenerate the production ZIP/BOM/positions,
+   and inspect assembler pin1/polarity and selected 0.8 mm stackup.
+NRST routing is a recovery improvement, not a mandatory item in this list.
+
+After assembly:
+- Power at controlled 2.5 V, confirm all rails and static current, then SWD
+  program/verify/read back boot options. Keep normal SWD access in first firmware.
+- Measure boot, reset, sleep, modulation and LED current separately using the
+  isolation links. Confirm CTRL remains legal through power-up/down.
+- Sweep incident RF and both switch states; measure VDD maximum, cold-start
+  from fully discharged C18, and minimum VDD during complete replies.
+- Tune with specified real RF capacitors/inductors and characterize both
+  reflection states and harvested power together, over 902-928 MHz if required.
+- Verify ASK detection and reply packet error rate with the actual reader,
+  then range/orientation/environment. Detach programming wires for range tests.
+
+PRIMARY SOURCES (consulted for this review)
+[1] ST STM32U031x4/x6/x8 datasheet DS14581 Rev2:
+    https://www.st.com/resource/en/datasheet/stm32u031k8.pdf
+[2] ADI ADG901/ADG902 RevD:
+    https://www.analog.com/media/en/technical-documentation/data-sheets/ADG901_902.pdf
+[3] TI TLV703x/TLV704x RevJ:
+    https://www.ti.com/lit/ds/symlink/tlv7031.pdf
+[4] Torex XC6135 and package:
+    https://product.torexsemi.com/system/files/series/xc6135.pdf
+    https://product.torexsemi.com/files/packages/uspq-4b05-pkg.pdf
+[5] Tag-Connect ARM SWD pin assignment:
+    https://www.tag-connect.com/wp-content/uploads/bsk-pdf-manager/TC2030-CTX_1.pdf
+[6] Cable and NL footprint:
+    https://www.tag-connect.com/product/tc2030-ctx-nl-stdc14-for-use-with-stm32-processors-with-stlink-v3
+    https://www.tag-connect.com/wp-content/uploads/bsk-pdf-manager/2019/12/TC2030-IDC-NL-Datasheet-Rev-B.pdf
+[7] STLINK-V3MINIE:
+    https://www.st.com/resource/en/data_brief/stlink-v3minie.pdf
+    https://www.st.com/resource/en/user_manual/um2910-stlinkv3minie-evaluation-board-stmicroelectronics.pdf
+[8] Original STLINK-V3MINI:
+    https://www.st.com/resource/en/data_brief/stlink-v3mini.pdf
+[9] STM32U0 RM0503, boot modes and FLASH_OPTR:
+    https://www.st.com/resource/en/reference_manual/rm0503-stm32u0-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf
+[10] Infineon BAT15-04W:
+    https://www.infineon.com/assets/row/public/documents/24/49/infineon-bat15-04w-ds-en.pdf
+[11] C&K PTS526 family:
+    https://www.ckswitches.com/media/2780/pts526.pdf

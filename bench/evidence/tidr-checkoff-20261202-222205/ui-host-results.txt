@@ -1,0 +1,15 @@
+4.3 PASS Home to Search with one initialization
+4.2 PASS Typing K draws KEYS as a suggestion
+4.16 PASS KZ gives NO MATCH
+4.17 PASS Select KEYS, cancel Finding to Home
+4.4 PASS View opens from Home
+4.10 PASS View renders five inventory names
+4.9 PASS Six required labels and values render; located increments on opening Finding
+4.18 PASS Reopening details changes access count from 1 to 2
+4.5 PASS Edit mode opens from Home
+4.15-empty PASS Blank name, Tag ID and category each draw EMPTY
+4.6 PASS 0 and 65536 both rejected
+4.14 PASS Duplicate 102 is rejected for KEYS
+4.15-nonnumeric PASS A in Tag ID draws DIGITS ONLY
+4.7 PASS Renamed KEYS to HAMMER and read back detail
+4.8 PASS Changed category to TOOLS and read back detail

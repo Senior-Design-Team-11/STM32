@@ -1,0 +1,5 @@
+bench/evidence/** -text
+bench/images/** binary
+bench/originals/*.bin binary
+bench/originals/*.elf binary
+bench/evidence/**/*.cu8 filter=lfs diff=lfs merge=lfs -text

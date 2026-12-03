@@ -1,4 +1,5 @@
 #include "rf_test.h"
+#include "scanner_diag.h"
 #include "ad7380.h"
 #include "capture_ram.h"
 #include "ctrlf_params.h"
@@ -13,7 +14,7 @@
 _Static_assert(sizeof(RfTest_Mailbox) == 96, "tools/rftest.sh depends on this layout");
 
 /* `used` keeps it in the .elf even though only the laptop reads some fields. */
-RfTest_Mailbox g_rftest __attribute__((aligned(32), used));
+RfTest_Mailbox g_rftest __attribute__((section(".bss.g_rftest"), aligned(32), used));
 
 #define FWD_DET_PERIOD_MS  100u
 #define DEFAULT_KHZ        915000u
@@ -307,14 +308,22 @@ void RfTest_Poll(void)
 {
     cache_invalidate();
 
-    if (RfTx_Poll()) {
+    const bool dev = Scanner_InDeveloperMenu();
+    if (!dev && RfTx_Poll()) {
         g_rftest.state |= RFTEST_ST_TX_TIMED_OUT;
     }
 
     const uint32_t cmd = g_rftest.cmd;
     if (cmd != RFTEST_CMD_NONE) {
         const uint32_t arg = g_rftest.arg;
-        g_rftest.result = run(cmd, arg);
+        if (!dev) {
+            g_rftest.result = run(cmd, arg);
+        } else if (cmd == RFTEST_CMD_ALL_OFF || cmd == RFTEST_CMD_TX_OFF || cmd == RFTEST_CMD_PLL_OFF) {
+            Bench_Stop();
+            g_rftest.result = RFTEST_OK;
+        } else {
+            g_rftest.result = RFTEST_ERR_DEV_ACTIVE;
+        }
         g_rftest.last_cmd = cmd;
         g_rftest.cmd_count++;
         g_rftest.cmd = RFTEST_CMD_NONE;       /* tells the laptop we're done */

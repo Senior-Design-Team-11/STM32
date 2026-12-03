@@ -1,0 +1,2 @@
+verify_link.c
+PASS: pilot, second tone, silence, ID 0 / 101 / 65535, corrupted CRC

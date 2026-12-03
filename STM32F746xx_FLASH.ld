@@ -210,6 +210,13 @@ SECTIONS
   PROVIDE( __arm32_tls_tcb_offset = MAX(8, __tls_align) );
   PROVIDE( __arm64_tls_tcb_offset = MAX(16, __tls_align) );
 
+  /* Fixed addresses consumed by the shipped SWD capture and mailbox tools. */
+  .swd_capture 0x200005A0 (NOLOAD) : { KEEP(*(.bss.g_ctrlf_capture)) } >RAM
+  .swd_mailbox 0x2002AB80 (NOLOAD) : { KEEP(*(.bss.g_rftest)) } >RAM
+
+  ASSERT(g_ctrlf_capture == 0x200005A0, "SWD capture moved")
+  ASSERT(g_rftest == 0x2002AB80, "SWD mailbox moved")
+
   .bss (NOLOAD) : ALIGN(4)
   {
     *(.bss)

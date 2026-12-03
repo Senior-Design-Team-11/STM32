@@ -1,0 +1,1802 @@
+-r32 0x2002ab80 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2002AB80
+0x2002AB80 : 52465453 00000003 00000000 00000000
+0x2002AB90 : 00000014 00000000 00000063 00000000
+0x2002ABA0 : 00000000 0000007F 00000196 00000000
+0x2002ABB0 : 00021382 0000003C 00000004 00000000
+0x2002ABC0 : 00000100 00013910 000006B0 00000000
+0x2002ABD0 : 00000000 00000000 FFFFFFFF 00000000
+
+-d C:\Users\maxva\AppData\Local\Temp\rfam-b7059958\test.bin 0x08000000 -v -rst
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Normal
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+
+Opening and parsing file: test.bin
+
+
+Memory Programming ...
+  File          : test.bin
+  Size          : 106.69 KB 
+  Address       : 0x08000000
+
+
+Erasing memory corresponding to segment 0:
+Erasing internal memory sectors [0 3]
+Download in Progress:
+�������������������������������������������������� 0%�������������������������������������������������� 100%
+
+File download complete
+Time elapsed during download operation: 00:00:01.966
+
+
+
+Verifying...
+
+
+Read progress:
+�������������������������������������������������� 50%�������������������������������������������������� 100%
+
+Time elapsed during verifying operation: 00:00:00.558
+
+
+Download verified successfully
+
+
+
+MCU Reset
+
+Software reset is performed
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 00000000
+0x2003B050 : 00000000 00000000 00000000 00000000
+0x2003B060 : 00000000 0000007F 00000000 00000000
+0x2003B070 : 00000000 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 00000000 00000000
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 00000000
+0x2003B050 : 00000000 00000000 00000000 00000000
+0x2003B060 : 00000000 0000007F 0000019E 00000000
+0x2003B070 : 000000A5 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-w32 0x2003b04c 0xdf638 -w32 0x2003b048 0x1
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+Write 32-bit data
+w @0x2003b04c:  0x000df638
+
+
+Downloading...
+�������������������������������������������������� 0%�������������������������������������������������� 100%
+32-bit data download complete
+Write 32-bit data
+w @0x2003b048:  0x00000001
+
+
+Downloading...
+�������������������������������������������������� 50%�������������������������������������������������� 100%
+32-bit data download complete
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 000DF638
+0x2003B050 : 00000001 00000000 00000001 00000003
+0x2003B060 : 000DF638 0000007F 000001AC 00000000
+0x2003B070 : 000000BC 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 000DF638
+0x2003B050 : 00000001 00000000 00000001 00000003
+0x2003B060 : 000DF638 0000007F 000001B0 00000000
+0x2003B070 : 00000106 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-w32 0x2003b04c 0x7f -w32 0x2003b048 0x3
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+Write 32-bit data
+w @0x2003b04c:  0x0000007f
+
+
+Downloading...
+�������������������������������������������������� 0%�������������������������������������������������� 100%
+32-bit data download complete
+Write 32-bit data
+w @0x2003b048:  0x00000003
+
+
+Downloading...
+�������������������������������������������������� 50%�������������������������������������������������� 100%
+32-bit data download complete
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 0000007F
+0x2003B050 : 00000002 00000000 00000003 00000007
+0x2003B060 : 000DF638 0000007F 00000248 0001D44A
+0x2003B070 : 0000011D 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 0000007F
+0x2003B050 : 00000002 00000000 00000003 00000007
+0x2003B060 : 000DF638 0000007F 000002C8 0001D0D9
+0x2003B070 : 00000168 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-w32 0x2003b04c 0x3c -w32 0x2003b048 0x5
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.25V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+Write 32-bit data
+w @0x2003b04c:  0x0000003c
+
+
+Downloading...
+�������������������������������������������������� 0%�������������������������������������������������� 100%
+32-bit data download complete
+Write 32-bit data
+w @0x2003b048:  0x00000005
+
+
+Downloading...
+�������������������������������������������������� 50%�������������������������������������������������� 100%
+32-bit data download complete
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 0000003C
+0x2003B050 : 00000003 00000000 00000005 00000007
+0x2003B060 : 000DF638 0000003C 0000041F 0001CFD6
+0x2003B070 : 0000017E 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 0000003C
+0x2003B050 : 00000003 00000000 00000005 00000007
+0x2003B060 : 000DF638 0000003C 0000041D 0001CC66
+0x2003B070 : 000001C9 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-w32 0x2003b04c 0x7f -w32 0x2003b048 0x5
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+Write 32-bit data
+w @0x2003b04c:  0x0000007f
+
+
+Downloading...
+�������������������������������������������������� 0%�������������������������������������������������� 100%
+32-bit data download complete
+Write 32-bit data
+w @0x2003b048:  0x00000005
+
+
+Downloading...
+�������������������������������������������������� 50%�������������������������������������������������� 100%
+32-bit data download complete
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 0000007F
+0x2003B050 : 00000004 00000000 00000005 00000007
+0x2003B060 : 000DF638 0000007F 000002C8 0001CB62
+0x2003B070 : 000001DF 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 0000007F
+0x2003B050 : 00000004 00000000 00000005 00000007
+0x2003B060 : 000DF638 0000007F 000002C1 0001C7F0
+0x2003B070 : 0000022A 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-w32 0x2003b04c 0x3e8 -w32 0x2003b048 0xc
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+Write 32-bit data
+w @0x2003b04c:  0x000003e8
+
+
+Downloading...
+�������������������������������������������������� 0%�������������������������������������������������� 100%
+32-bit data download complete
+Write 32-bit data
+w @0x2003b048:  0x0000000c
+
+
+Downloading...
+�������������������������������������������������� 50%�������������������������������������������������� 100%
+32-bit data download complete
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 0000000C 000003E8
+0x2003B050 : 00000004 00000000 00000005 00000007
+0x2003B060 : 000DF638 0000007F 000002CC 0001C762
+0x2003B070 : 00000236 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.25V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 0000000C 000003E8
+0x2003B050 : 00000004 00000000 00000005 00000007
+0x2003B060 : 000DF638 0000007F 000002CC 0001C762
+0x2003B070 : 00000236 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 000003E8
+0x2003B050 : 00000005 00000000 0000000C 00000003
+0x2003B060 : 000DF638 0000007F 000001D3 00000000
+0x2003B070 : 00000244 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 000003E8
+0x2003B050 : 00000005 00000000 0000000C 00000003
+0x2003B060 : 000DF638 0000007F 000001B4 00000000
+0x2003B070 : 00000285 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-w32 0x2003b04c 0x7f -w32 0x2003b048 0x3
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+Write 32-bit data
+w @0x2003b04c:  0x0000007f
+
+
+Downloading...
+�������������������������������������������������� 0%�������������������������������������������������� 100%
+32-bit data download complete
+Write 32-bit data
+w @0x2003b048:  0x00000003
+
+
+Downloading...
+�������������������������������������������������� 50%�������������������������������������������������� 100%
+32-bit data download complete
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 0000007F
+0x2003B050 : 00000006 00000000 00000003 00000007
+0x2003B060 : 000DF638 0000007F 000002B9 0001D457
+0x2003B070 : 0000029B 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 0000007F
+0x2003B050 : 00000006 00000000 00000003 00000007
+0x2003B060 : 000DF638 0000007F 000002C8 0001D20F
+0x2003B070 : 000002CD 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-w32 0x2003b04c 0x2710 -w32 0x2003b048 0xc
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+Write 32-bit data
+w @0x2003b04c:  0x00002710
+
+
+Downloading...
+�������������������������������������������������� 0%�������������������������������������������������� 100%
+32-bit data download complete
+Write 32-bit data
+w @0x2003b048:  0x0000000c
+
+
+Downloading...
+�������������������������������������������������� 50%�������������������������������������������������� 100%
+32-bit data download complete
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 0000000C 00002710
+0x2003B050 : 00000006 00000000 00000003 00000007
+0x2003B060 : 000DF638 0000007F 000002CB 0001D181
+0x2003B070 : 000002D9 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 0000000C 00002710
+0x2003B050 : 00000006 00000000 00000003 00000007
+0x2003B060 : 000DF638 0000007F 000002CB 0001D181
+0x2003B070 : 000002D9 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 00002710
+0x2003B050 : 00000007 00000000 0000000C 00000003
+0x2003B060 : 000DF638 0000007F 000001B7 00000000
+0x2003B070 : 000002E7 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 00002710
+0x2003B050 : 00000007 00000000 0000000C 00000003
+0x2003B060 : 000DF638 0000007F 000001A7 00000000
+0x2003B070 : 0000032D 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-w32 0x2003b04c 0x7f -w32 0x2003b048 0x3
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+Write 32-bit data
+w @0x2003b04c:  0x0000007f
+
+
+Downloading...
+�������������������������������������������������� 0%�������������������������������������������������� 100%
+32-bit data download complete
+Write 32-bit data
+w @0x2003b048:  0x00000003
+
+
+Downloading...
+�������������������������������������������������� 50%�������������������������������������������������� 100%
+32-bit data download complete
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 0000007F
+0x2003B050 : 00000008 00000000 00000003 00000007
+0x2003B060 : 000DF638 0000007F 00000251 0001D458
+0x2003B070 : 00000343 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.25V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 0000007F
+0x2003B050 : 00000008 00000000 00000003 00000007
+0x2003B060 : 000DF638 0000007F 000002C3 0001D203
+0x2003B070 : 00000376 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-w32 0x2003b04c 0x3e8 -w32 0x2003b048 0xc
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+Write 32-bit data
+w @0x2003b04c:  0x000003e8
+
+
+Downloading...
+�������������������������������������������������� 0%�������������������������������������������������� 100%
+32-bit data download complete
+Write 32-bit data
+w @0x2003b048:  0x0000000c
+
+
+Downloading...
+�������������������������������������������������� 50%�������������������������������������������������� 100%
+32-bit data download complete
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 0000000C 000003E8
+0x2003B050 : 00000008 00000000 00000003 00000007
+0x2003B060 : 000DF638 0000007F 000002CD 0001D175
+0x2003B070 : 00000382 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.25V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 0000000C 000003E8
+0x2003B050 : 00000008 00000000 00000003 00000007
+0x2003B060 : 000DF638 0000007F 000002CD 0001D175
+0x2003B070 : 00000382 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 000003E8
+0x2003B050 : 00000009 00000000 0000000C 00000003
+0x2003B060 : 000DF638 0000007F 000001A4 00000000
+0x2003B070 : 00000391 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 000003E8
+0x2003B050 : 00000009 00000000 0000000C 00000003
+0x2003B060 : 000DF638 0000007F 000001C4 00000000
+0x2003B070 : 000003D2 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-w32 0x2003b04c 0x7f -w32 0x2003b048 0x3
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+Write 32-bit data
+w @0x2003b04c:  0x0000007f
+
+
+Downloading...
+�������������������������������������������������� 0%�������������������������������������������������� 100%
+32-bit data download complete
+Write 32-bit data
+w @0x2003b048:  0x00000003
+
+
+Downloading...
+�������������������������������������������������� 50%�������������������������������������������������� 100%
+32-bit data download complete
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 0000007F
+0x2003B050 : 0000000A 00000000 00000003 00000007
+0x2003B060 : 000DF638 0000007F 000002AD 0001D43F
+0x2003B070 : 000003EA 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.25V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 0000007F
+0x2003B050 : 0000000A 00000000 00000003 00000007
+0x2003B060 : 000DF638 0000007F 000002CA 0001D20E
+0x2003B070 : 0000041A 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-w32 0x2003b04c 0x2710 -w32 0x2003b048 0xc
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+Write 32-bit data
+w @0x2003b04c:  0x00002710
+
+
+Downloading...
+�������������������������������������������������� 0%�������������������������������������������������� 100%
+32-bit data download complete
+Write 32-bit data
+w @0x2003b048:  0x0000000c
+
+
+Downloading...
+�������������������������������������������������� 50%�������������������������������������������������� 100%
+32-bit data download complete
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 0000000C 00002710
+0x2003B050 : 0000000A 00000000 00000003 00000007
+0x2003B060 : 000DF638 0000007F 000002CD 0001D18B
+0x2003B070 : 00000425 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.25V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 0000000C 00002710
+0x2003B050 : 0000000A 00000000 00000003 00000007
+0x2003B060 : 000DF638 0000007F 000002CD 0001D18B
+0x2003B070 : 00000425 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 00002710
+0x2003B050 : 0000000B 00000000 0000000C 00000003
+0x2003B060 : 000DF638 0000007F 000002CF 00000000
+0x2003B070 : 00000434 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 00002710
+0x2003B050 : 0000000B 00000000 0000000C 00000003
+0x2003B060 : 000DF638 0000007F 000001B2 00000000
+0x2003B070 : 00000478 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-w32 0x2003b04c 0x0 -w32 0x2003b048 0x63
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+Write 32-bit data
+w @0x2003b04c:  0x00000000
+
+
+Downloading...
+�������������������������������������������������� 0%�������������������������������������������������� 100%
+32-bit data download complete
+Write 32-bit data
+w @0x2003b048:  0x00000063
+
+
+Downloading...
+�������������������������������������������������� 50%�������������������������������������������������� 100%
+32-bit data download complete
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 00000000
+0x2003B050 : 0000000C 00000000 00000063 00000000
+0x2003B060 : 00000000 0000007F 000001B1 00000000
+0x2003B070 : 0000048E 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 00000000
+0x2003B050 : 0000000C 00000000 00000063 00000000
+0x2003B060 : 00000000 0000007F 000001BA 00000000
+0x2003B070 : 000004D8 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-w32 0x2003b04c 0x0 -w32 0x2003b048 0x63
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+Write 32-bit data
+w @0x2003b04c:  0x00000000
+
+
+Downloading...
+�������������������������������������������������� 0%�������������������������������������������������� 100%
+32-bit data download complete
+Write 32-bit data
+w @0x2003b048:  0x00000063
+
+
+Downloading...
+�������������������������������������������������� 50%�������������������������������������������������� 100%
+32-bit data download complete
+
+-r32 0x2003b040 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2003B040
+0x2003B040 : 52465453 00000003 00000000 00000000
+0x2003B050 : 0000000D 00000000 00000063 00000000
+0x2003B060 : 00000000 0000007F 0000019C 00000000
+0x2003B070 : 000004EE 0000003C 00000000 00000000
+0x2003B080 : 00000000 00000000 00000000 00000000
+0x2003B090 : 00000000 00000000 FFFFFFFF 00000000
+
+-d C:\Users\maxva\AppData\Local\Temp\rfam-b7059958\original-first-128K.bin 0x08000000 -v -rst
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Normal
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+
+Opening and parsing file: original-first-128K.bin
+
+
+Memory Programming ...
+  File          : original-first-128K.bin
+  Size          : 128.00 KB 
+  Address       : 0x08000000
+
+
+Erasing memory corresponding to segment 0:
+Erasing internal memory sectors [0 3]
+Download in Progress:
+�������������������������������������������������� 0%�������������������������������������������������� 100%
+
+File download complete
+Time elapsed during download operation: 00:00:02.121
+
+
+
+Verifying...
+
+
+Read progress:
+�������������������������������������������������� 50%�������������������������������������������������� 100%
+
+Time elapsed during verifying operation: 00:00:00.606
+
+
+Download verified successfully
+
+
+
+MCU Reset
+
+Software reset is performed
+
+-u 0x08000000 1048576 C:\Users\maxva\AppData\Local\Temp\rfam-b7059958\restored.bin
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.26V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+UPLOADING ...
+  File          : C:\Users\maxva\AppData\Local\Temp\rfam-b7059958\restored.bin
+  Size          : 1048576 Bytes
+  Address:      : 0x8000000
+Read progress:
+�������������������������������������������������� 0%�������������������������������������������������� 100%
+
+Data read successfully
+Time elapsed during read operation is: 00:00:04.647
+
+-r32 0x2002ab80 96
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 3.25V
+SWD freq    : 3300 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x449
+Revision ID : Rev Z
+Device name : STM32F74x/STM32F75x
+NVM size    : 1 MBytes
+Device type : MCU
+Device CPU  : Cortex-M7
+BL Version  : 0x90
+Debug in Low Power mode enabled
+
+
+Reading 32-bit memory content
+  Size          : 96 Bytes
+  Address:      : 0x2002AB80
+0x2002AB80 : 52465453 00000003 00000000 00000000
+0x2002AB90 : 00000000 00000000 00000000 00000000
+0x2002ABA0 : 00000000 0000007F 0000019A 00000000
+0x2002ABB0 : 0000014D 0000003C 00000000 00000000
+0x2002ABC0 : 00000000 00000000 00000000 00000000
+0x2002ABD0 : 00000000 00000000 FFFFFFFF 00000000
+

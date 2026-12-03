@@ -4,7 +4,7 @@
 #include "main.h"     /* CMSIS core: SCB cache functions */
 
 /* 32-byte aligned so cache maintenance by address covers it exactly. */
-uint8_t g_ctrlf_capture[CAPTURE_RAM_BYTES] __attribute__((aligned(32)));
+uint8_t g_ctrlf_capture[CAPTURE_RAM_BYTES] __attribute__((section(".bss.g_ctrlf_capture"), aligned(32)));
 
 static capture_writer_t s_w;
 

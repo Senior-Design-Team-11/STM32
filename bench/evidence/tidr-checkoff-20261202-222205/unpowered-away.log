@@ -1,0 +1,70 @@
+-> OK
+PLL        : powered, LOCKED at 915.000 MHz
+Amplifier  : off
+Attenuator : 31.75 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 422 / 4095 raw (0.340 V)
+Capture    : 4 records, 80144 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 1 -> OK  (60 commands so far)
+-> OK
+PLL        : powered, LOCKED at 915.000 MHz
+Amplifier  : ON (auto-off in 119 s)
+Attenuator : 20.00 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 935 / 4095 raw (0.753 V)
+Capture    : 4 records, 80144 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 3 -> OK  (61 commands so far)
+-> OK
+PLL        : powered, LOCKED at 915.000 MHz
+Amplifier  : ON (auto-off in 117 s)
+Attenuator : 20.00 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 934 / 4095 raw (0.753 V)
+Capture    : 4 records, 80144 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 7 -> OK  (62 commands so far)
+Dumping capture buffer -> C:\Users\maxva\OneDrive\Documents\Purdue\Senior-Design\outputs\tidr-checkoff-20261202-222205\unpowered-away-915-20.bin
+Saved C:\Users\maxva\OneDrive\Documents\Purdue\Senior-Design\outputs\tidr-checkoff-20261202-222205\unpowered-away-915-20.bin (131072 bytes). Copy it to the Mac and run:
+  build/host-tests/ctrlf_replay unpowered-away-915-20.bin   and   python3 tools/plot_capture.py unpowered-away-915-20.bin
+-> OK
+PLL        : powered, LOCKED at 915.000 MHz
+Amplifier  : off
+Attenuator : 31.75 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 439 / 4095 raw (0.354 V)
+Capture    : 4 records, 80144 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 4 -> OK  (63 commands so far)
+-> OK
+PLL        : powered, LOCKED at 915.000 MHz
+Amplifier  : ON (auto-off in 119 s)
+Attenuator : 15.00 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 1041 / 4095 raw (0.839 V)
+Capture    : 4 records, 80144 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 3 -> OK  (64 commands so far)
+-> OK
+PLL        : powered, LOCKED at 915.000 MHz
+Amplifier  : ON (auto-off in 116 s)
+Attenuator : 15.00 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 1042 / 4095 raw (0.840 V)
+Capture    : 4 records, 80144 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 7 -> OK  (65 commands so far)
+Dumping capture buffer -> C:\Users\maxva\OneDrive\Documents\Purdue\Senior-Design\outputs\tidr-checkoff-20261202-222205\unpowered-away-915-15.bin
+Saved C:\Users\maxva\OneDrive\Documents\Purdue\Senior-Design\outputs\tidr-checkoff-20261202-222205\unpowered-away-915-15.bin (131072 bytes). Copy it to the Mac and run:
+  build/host-tests/ctrlf_replay unpowered-away-915-15.bin   and   python3 tools/plot_capture.py unpowered-away-915-15.bin
+-> OK
+PLL        : powered, LOCKED at 915.000 MHz
+Amplifier  : off
+Attenuator : 31.75 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 432 / 4095 raw (0.348 V)
+Capture    : 4 records, 80144 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 4 -> OK  (66 commands so far)
+-> OK
+PLL        : off
+Amplifier  : off
+Attenuator : 31.75 dB  (minimum while transmitting: 15.00 dB)
+FWD_DET    : 413 / 4095 raw (0.333 V)
+Capture    : 4 records, 80144 bytes, 0 late samples
+ADC timing : 1712 ns per sample (budget 3000 ns at 333 kS/s)
+Last cmd   : 99 -> OK  (67 commands so far)

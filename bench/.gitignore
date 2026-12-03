@@ -1,0 +1,6 @@
+!images/*.bin
+!images/*.elf
+!originals/*.bin
+!originals/*.elf
+!evidence/**/*.bin
+__pycache__/

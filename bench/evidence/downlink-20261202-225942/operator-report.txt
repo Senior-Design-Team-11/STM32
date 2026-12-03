@@ -1,0 +1,2 @@
+2026-12-02T23:00:44.4607291-05:00
+Operator report: "17 bursts played". Cue was to select AM 1 KHZ at 915.00 MHz, keep position fixed and then stop RF. Frequency and exact tap/stop times were not independently measured.

@@ -1,0 +1,30 @@
+Found 1 device(s):
+  0:  RTLSDRBlog, Blog V4, SN: 00000001
+
+Using device 0: Generic RTL2832U OEM
+Found Rafael Micro R828D tuner
+RTL-SDR Blog V4 Detected
+Sampling at 1024000 S/s.
+Tuned to 902500000 Hz.
+Tuner gain set to 0.90 dB.
+Reading samples in async mode...
+Found 1 device(s):
+  0:  RTLSDRBlog, Blog V4, SN: 00000001
+
+Using device 0: Generic RTL2832U OEM
+Found Rafael Micro R828D tuner
+RTL-SDR Blog V4 Detected
+Sampling at 1024000 S/s.
+Tuned to 914750000 Hz.
+Tuner gain set to 0.90 dB.
+Reading samples in async mode...
+Found 1 device(s):
+  0:  RTLSDRBlog, Blog V4, SN: 00000001
+
+Using device 0: Generic RTL2832U OEM
+Found Rafael Micro R828D tuner
+RTL-SDR Blog V4 Detected
+Sampling at 1024000 S/s.
+Tuned to 927000000 Hz.
+Tuner gain set to 0.90 dB.
+Reading samples in async mode...

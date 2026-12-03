@@ -1,0 +1,31 @@
+      -------------------------------------------------------------------
+                       STM32CubeProgrammer v2.23.0                  
+      -------------------------------------------------------------------
+
+ST-LINK SN  : 003C00503431511837393330
+ST-LINK FW  : V3J17M11
+Board       : STLINK-V3MINIE
+Voltage     : 2.28V
+SWD freq    : 1000 KHz
+Connect mode: Hot Plug
+Reset mode  : Software reset
+Device ID   : 0x459
+Revision ID : Rev A
+Device name : STM32U031
+NVM size    : 64 KBytes (default)
+Device type : MCU
+Device CPU  : Cortex-M0+
+BL Version  : 0xB1
+
+
+Reading 32-bit memory content
+  Size          : 12 Bytes
+  Address:      : 0x1FFF3E50
+0x1FFF3E50 : 006A0026 53425006 20373254
+
+
+�������������������������������������������������� 0%
+�������������������������������������������������� 100%
+
+0x1FFF3EA0 : 0040
+

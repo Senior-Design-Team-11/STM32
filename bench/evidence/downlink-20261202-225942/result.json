@@ -1,0 +1,27 @@
+{
+  "scanner_burst_count_reported": 17,
+  "commanded_channel_MHz": 915,
+  "tag_power": "external",
+  "tag_mode": "quiet",
+  "previous_edges": 12,
+  "final_edges": 12,
+  "elapsed_s": 110.13,
+  "windows": 1083,
+  "missing_windows": 0,
+  "max_rises_per_window": 0,
+  "pb4_host_levels": [
+    0
+  ],
+  "vdd_sample_mV": [
+    2291,
+    2300
+  ],
+  "adc_errors": 0,
+  "PB4_postrun": {
+    "mode_bits": 0,
+    "pull_bits": 0,
+    "input_level": 0
+  },
+  "rf_witness": "RTL-SDR unavailable",
+  "result": "1.5 open; no sampled downlink response"
+}

@@ -1,0 +1,132 @@
+[
+  {
+    "label": "PLL only",
+    "lo": 1515520,
+    "hi": 1662976,
+    "confirmed": 1802240,
+    "result": 0,
+    "state": 3,
+    "atten": 127,
+    "fwd": 428
+  },
+  {
+    "label": "31.75 dB",
+    "lo": 2686976,
+    "hi": 2834432,
+    "confirmed": 2965504,
+    "result": 0,
+    "state": 7,
+    "atten": 127,
+    "fwd": 584
+  },
+  {
+    "label": "15 dB",
+    "lo": 3858432,
+    "hi": 3997696,
+    "confirmed": 4128768,
+    "result": 0,
+    "state": 7,
+    "atten": 60,
+    "fwd": 1055
+  },
+  {
+    "label": "31.75 dB",
+    "lo": 5021696,
+    "hi": 5160960,
+    "confirmed": 5292032,
+    "result": 0,
+    "state": 7,
+    "atten": 127,
+    "fwd": 712
+  },
+  {
+    "label": "1000 Hz burst",
+    "lo": 6184960,
+    "hi": 6324224,
+    "confirmed": 7004160,
+    "result": 0,
+    "state": 3,
+    "atten": 127,
+    "fwd": 467
+  },
+  {
+    "label": "31.75 dB",
+    "lo": 7782400,
+    "hi": 7921664,
+    "confirmed": 8052736,
+    "result": 0,
+    "state": 7,
+    "atten": 127,
+    "fwd": 697
+  },
+  {
+    "label": "10000 Hz burst",
+    "lo": 8642560,
+    "hi": 8790016,
+    "confirmed": 9469952,
+    "result": 0,
+    "state": 3,
+    "atten": 127,
+    "fwd": 439
+  },
+  {
+    "label": "31.75 dB",
+    "lo": 10289152,
+    "hi": 10428416,
+    "confirmed": 10559488,
+    "result": 0,
+    "state": 7,
+    "atten": 127,
+    "fwd": 593
+  },
+  {
+    "label": "1000 Hz burst",
+    "lo": 11165696,
+    "hi": 11313152,
+    "confirmed": 11993088,
+    "result": 0,
+    "state": 3,
+    "atten": 127,
+    "fwd": 420
+  },
+  {
+    "label": "31.75 dB",
+    "lo": 12787712,
+    "hi": 12926976,
+    "confirmed": 13066240,
+    "result": 0,
+    "state": 7,
+    "atten": 127,
+    "fwd": 685
+  },
+  {
+    "label": "10000 Hz burst",
+    "lo": 13639680,
+    "hi": 13778944,
+    "confirmed": 14467072,
+    "result": 0,
+    "state": 3,
+    "atten": 127,
+    "fwd": 719
+  },
+  {
+    "label": "RF off",
+    "lo": 15269888,
+    "hi": 15417344,
+    "confirmed": 15540224,
+    "result": 0,
+    "state": 0,
+    "atten": 127,
+    "fwd": 433
+  },
+  {
+    "label": "Shutdown",
+    "lo": 16424960,
+    "hi": 16564224,
+    "confirmed": 16687104,
+    "result": 0,
+    "state": 0,
+    "atten": 127,
+    "fwd": 412
+  }
+]

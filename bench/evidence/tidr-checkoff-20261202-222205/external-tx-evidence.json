@@ -1,0 +1,23 @@
+[
+  {
+    "request_MHz": 902.75,
+    "SDR_MHz": 902.74975,
+    "peak_dBFS_on": -20.15,
+    "strongest_off_dBFS": -80.02,
+    "margin_dB": 59.9
+  },
+  {
+    "request_MHz": 915,
+    "SDR_MHz": 915.0005,
+    "peak_dBFS_on": -21.18,
+    "strongest_off_dBFS": -81.15,
+    "margin_dB": 60.0
+  },
+  {
+    "request_MHz": 927.25,
+    "SDR_MHz": 927.25025,
+    "peak_dBFS_on": -20.69,
+    "strongest_off_dBFS": -80.66,
+    "margin_dB": 60.0
+  }
+]
