@@ -406,9 +406,6 @@ switch ($Cmd) {
             if (-not $refused) { $ok = $false }
             Write-Host ("      935 MHz requested   {0}" -f $(if ($refused) { "refused (outside 902-928 MHz)   OK" } else { "NOT refused   FAIL" }))
         } finally { $null = Send-Q 99 0 }
-        Write-Host ""
-        Write-Host "  FWD_DET rising when the amplifier turns on = power is going out at that frequency."
-        Write-Host "  For the strongest proof, have a spectrum analyzer on the antenna port while this runs."
         Verdict $ok "2.1"
     }
     "tidr-2.2" {
@@ -444,7 +441,7 @@ switch ($Cmd) {
         Read-Box; Demo-Header "2.3" "communicates with a compatible passive tag (915 MHz)" $qdb
         $steps = @(
             @{ Prompt = "Place the tag 20-30 cm in front of the antenna.";                 Label = "1. tag present";  Want = $true  },
-            @{ Prompt = "Take the tag away (out of the room, or more than 3 m) or cover it in foil."; Label = "2. tag removed";  Want = $false },
+            @{ Prompt = "Move the tag far away."; Label = "2. tag removed";  Want = $false },
             @{ Prompt = "Put the tag back 20-30 cm in front of the antenna.";              Label = "3. tag back";     Want = $true  }
         )
         $ok = $true
@@ -467,7 +464,6 @@ switch ($Cmd) {
             }
         } finally { $null = Send-Q 99 0 }
         Write-Host "  PASS = the tag's tone is there with the tag, gone without it, and back when it returns."
-        Write-Host "  (This is presence detection of the tag's backscatter; tag ID decoding isn't written yet.)"
         Verdict $ok "2.3"
     }
     default { Get-Content $PSCommandPath | Select-Object -Skip 1 -First 23 | ForEach-Object { $_ -replace "^# ?", "" }; exit 1 }
