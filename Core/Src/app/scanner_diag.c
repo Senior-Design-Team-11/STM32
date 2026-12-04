@@ -73,7 +73,7 @@ static uint32_t imu_update_ms;
 static int16_t imu_angle;
 static uint16_t power_reference;
 static unsigned power_step;
-enum { DISTANCE_CAL_ATTEN_QDB = 80, PILOT_ATTEN_QDB = 68 }; /* 20 dB and 17 dB */
+enum { DISTANCE_CAL_ATTEN_QDB = 80, PILOT_ATTEN_QDB = 60 }; /* 20 dB and 15 dB */
 static const uint8_t power_attenuation[] = {PE43711_MAX_QDB, 120, 100, 80, 60}; /* quarter-dB */
 static DevIQTrace trace;
 
