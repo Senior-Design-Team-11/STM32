@@ -1,0 +1,34 @@
+{
+  "original": {
+    "seconds": 31.8,
+    "reads": 74,
+    "locked_reads": 0,
+    "median_snr_db": 3.2,
+    "median_displayed_dbfs": -97,
+    "display_range_dbfs": [
+      -98,
+      -96
+    ],
+    "numeric_reads": 0,
+    "median_displayed_cm": null,
+    "displayed_range_cm": [],
+    "missed_halves": 0,
+    "new_dma_faults": 0
+  },
+  "repositioned": {
+    "seconds": 31.5,
+    "reads": 75,
+    "locked_reads": 4,
+    "median_snr_db": 5.0,
+    "median_displayed_dbfs": -96,
+    "display_range_dbfs": [
+      -98,
+      -92
+    ],
+    "numeric_reads": 0,
+    "median_displayed_cm": null,
+    "displayed_range_cm": [],
+    "missed_halves": 0,
+    "new_dma_faults": 0
+  }
+}

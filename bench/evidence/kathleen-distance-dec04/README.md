@@ -15,3 +15,16 @@ Kathleen was detectable at 45 cm. Its pilot-band level there exceeded both readi
 The outward 15 cm row uses the median of the scanner's 1.5-second LOCATE power averages. After LOCATE ended during the next capture, the remaining four rows used the DEV pilot receiver at the same carrier and attenuation. The host sampled the firmware's linear pilot power, averaged the samples over each ten-second dwell and converted to dBFS with the LOCATE normalization. The raw DEV mailbox field `level_dbfs` retains its initializer in that mode. Use `pilot_power` for these rows. Lock fractions count debugger observations and do not count every DSP window. All five accepted intervals had zero reported missed DMA halves and zero new DMA faults. RF was switched off and both PA enable pins were verified low after the final capture.
 
 [Plot](distance.png) · [Numerical summary](summary.json) · [Plot script](plot_distance.py)
+
+## 26-inch calibration check
+
+With Kathleen blinking at a measured 26 inches (66.04 cm), LOCATE used 915 MHz scanner CW. In the second run the operator repositioned the tag along an arc while maintaining separation. Each capture lasted about 32 seconds.
+
+| Placement | Median pilot-band level | Median pilot SNR | Reads with pilot lock | Reads showing a distance |
+|---|---:|---:|---:|---:|
+| Original | -97 dBFS | 3.2 dB | 0/74 | 0/74 |
+| Repositioned | -96 dBFS | 5.0 dB | 4/75 | 0/75 |
+
+Both runs completed with zero reported missed DMA halves and zero new DMA faults. These levels include background picked up by the strongest-bin search. Neither placement sustained sufficient lock for a numerical distance. Keep the runs as evidence of detection availability at 66.04 cm and exclude their levels from the distance fit. The samples are debugger status reads; displayed power averages refresh every 1.5 seconds.
+
+[26-inch plot](26in-comparison.png) · [Summary](26in-summary.json) · [Original run](26in-original.jsonl) · [Repositioned run](26in-repositioned.jsonl)
