@@ -1,3 +1,4 @@
+#include "adc_stream.h"
 #include "locate.h"
 #include "ad7380.h"
 #include "bno055.h"
@@ -39,7 +40,7 @@ static uint32_t       s_strength_uv;
 static int32_t        s_phase_deg;
 static uint32_t       s_fixed_hz;       /* 0 = spread channels */
 
-static int16_t     s_iq[2u * LOCATE_PAIRS];
+_Static_assert(LOCATE_PAIRS<=RF_SCRATCH_PAIRS, "RF scratch too small");
 static dsp_fe_t    s_fe;
 static dsp_dwell_t s_dw;
 static loc_track_t s_trk;
@@ -127,11 +128,11 @@ static bool measure_channel(uint32_t k, float *amp_v, float *snr, float *phase, 
         return false;
     }
     HAL_Delay(LOCATE_SETTLE_MS);
-    *late += Ad7380_Capture(s_iq, LOCATE_PAIRS, SCANNER_HW_ADC_RATE_HZ);
+    *late += Ad7380_Capture(rf_scratch, LOCATE_PAIRS, SCANNER_HW_ADC_RATE_HZ);
 
     dsp_fe_reset_settled(&s_fe);
     dsp_dwell_clear(&s_dw, (float)SCANNER_HW_ADC_RATE_HZ / (float)DSP_FE_DECIM);
-    if (dsp_fe_process(&s_fe, s_iq, LOCATE_PAIRS, false, &s_dw) != DSP_FE_OK) {
+    if (dsp_fe_process(&s_fe, rf_scratch, LOCATE_PAIRS, false, &s_dw) != DSP_FE_OK) {
         return false;
     }
     if (!s_tone_found) {

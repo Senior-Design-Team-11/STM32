@@ -6,10 +6,10 @@
  * projections. The estimate is an in-band tone/noise ratio in ADC counts. */
 enum { PAIRS = 4096, N = PAIRS/8, RATE = 333333 };
 typedef struct { float freq, snr, high_snr; int symbol; float pilot_power; } Pilot;
-static float samples[2][N], window[N];
+static float samples[2][N], window[N/2];
 static void spectrum_init(void)
 {
-    for (unsigned k=0;k<N;++k) window[k]=0.5f-0.5f*cosf(6.2831853f*k/(N-1));
+    for (unsigned k=0;k<N/2;++k) window[k]=0.5f-0.5f*cosf(6.2831853f*k/(N-1));
 }
 static float power(float f)
 {
@@ -25,18 +25,23 @@ static float power(float f)
     }
     return fmaxf(0,p);
 }
-static Pilot measure(const int16_t *iq)
+/* Both DMA halves fill this one window before it is projected in place. */
+static void pilot_load(unsigned offset, const int32_t input[][2], unsigned count)
+{
+    for (unsigned k=0;k<count;++k)
+        for (unsigned ch=0;ch<2;++ch) samples[ch][offset+k]=(float)input[k][ch];
+}
+
+static Pilot pilot_finish(void)
 {
     for (unsigned ch=0;ch<2;++ch) {
         float mean=0;
-        for (unsigned k=0;k<N;++k) {
-            int32_t sum=0;
-            for (unsigned j=0;j<8;++j) sum+=iq[(8*k+j)*2+ch];
-            samples[ch][k]=(float)sum;
-            mean+=sum;
-        }
+        for (unsigned k=0;k<N;++k) mean+=samples[ch][k];
         mean/=N;
-        for (unsigned k=0;k<N;++k) samples[ch][k]=(samples[ch][k]-mean)*window[k];
+        for (unsigned k=0;k<N/2;++k) {
+            samples[ch][k]=(samples[ch][k]-mean)*window[k];
+            samples[ch][N-1-k]=(samples[ch][N-1-k]-mean)*window[k];
+        }
     }
     float low=0, high=0, best=2000;
     for (int f=1900;f<=2250;f+=25) {
@@ -51,5 +56,15 @@ static Pilot measure(const int16_t *iq)
     if (snr>=5 && low>2*high) symbol=0;
     if (high_snr>=5 && high>2*low) symbol=1;
     return (Pilot){best,snr,high_snr,symbol,low};
+}
+static inline Pilot measure(const int16_t *iq)
+{
+    for (unsigned k=0;k<N;k++) {
+        int32_t sum[2]={0};
+        for (unsigned j=0;j<8;j++)
+            for (unsigned ch=0;ch<2;ch++) sum[ch]+=iq[(8*k+j)*2+ch];
+        pilot_load(k,&sum,1);
+    }
+    return pilot_finish();
 }
 #endif

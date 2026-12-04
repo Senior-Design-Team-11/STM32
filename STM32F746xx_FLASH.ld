@@ -212,6 +212,9 @@ SECTIONS
 
   /* Fixed addresses consumed by the shipped SWD capture and mailbox tools. */
   .swd_capture 0x200005A0 (NOLOAD) : { KEEP(*(.bss.g_ctrlf_capture)) } >RAM
+  .rf_scratch (NOLOAD) : ALIGN(32) { *(.rf_scratch) *(.rf_work) } >RAM
+  ASSERT(ADDR(.rf_scratch) >= 0x20010000, "RF DMA needs SRAM1")
+  ASSERT(ADDR(.rf_scratch) + SIZEOF(.rf_scratch) <= 0x2002AB80, "RF work overlaps the SWD mailbox")
   .swd_mailbox 0x2002AB80 (NOLOAD) : { KEEP(*(.bss.g_rftest)) } >RAM
 
   ASSERT(g_ctrlf_capture == 0x200005A0, "SWD capture moved")

@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+void Scanner_ServiceReceiver(void);
 void Bench_Enter(void);
 void Bench_Leave(void);
 void Bench_Stop(void);

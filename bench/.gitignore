@@ -1,5 +1,7 @@
 !images/*.bin
 !images/*.elf
+!streaming-images/*.bin
+!streaming-images/*.elf
 !originals/*.bin
 !originals/*.elf
 !evidence/**/*.bin

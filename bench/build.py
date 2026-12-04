@@ -13,7 +13,8 @@ tools = Path.home()/".platformio/packages/toolchain-gccarmnoneeabi/bin"
 bundles = Path(os.environ["LOCALAPPDATA"])/"stm32cube/bundles"
 env = dict(os.environ, PATH=str(tools)+os.pathsep+os.environ["PATH"])
 build = Path(tempfile.mkdtemp(prefix="ctrlrfdiag-"))
-out = here/"images"
+out = here/"streaming-images"
+out.mkdir(exist_ok=True)
 def run(*args, cwd=build):
     sp.run([str(x) for x in args], cwd=cwd, env=env, check=True)
 def binutils(name):
@@ -51,7 +52,7 @@ if "scanner" in sys.argv or len(sys.argv)==1:
     cmake = next(bundles.glob("cmake/*/bin/cmake.exe"))
     ninja = next(bundles.glob("ninja/*/bin/ninja.exe"))
     run(cmake,"-S",scanner,"-B",build/"b","-G","Ninja","-DCMAKE_MAKE_PROGRAM="+str(ninja),
-        "-DCMAKE_TOOLCHAIN_FILE="+str(scanner/"cmake/gcc-arm-none-eabi.cmake"),"-DCMAKE_BUILD_TYPE=Release")
+        "-DCMAKE_TOOLCHAIN_FILE="+str(scanner/"cmake/gcc-arm-none-eabi.cmake"),"-DCMAKE_BUILD_TYPE=Release","-DCTRL_RF_FLOAT_PRINTF=OFF")
     run(cmake,"--build",build/"b","--parallel","8")
     finish(build/"b/SeniorDesign.elf","scanner-diag")
 

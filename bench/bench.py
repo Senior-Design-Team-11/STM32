@@ -11,6 +11,7 @@ import tempfile
 import time
 
 here = Path(__file__).resolve().parent
+image_dir = here/"images"
 default_cli = Path(os.environ["LOCALAPPDATA"])/"stm32cube/bundles/programmer/2.23.0/bin/STM32_Programmer_CLI.exe"
 default_nm = Path.home()/".platformio/packages/toolchain-gccarmnoneeabi/bin/arm-none-eabi-nm.exe"
 cli = Path(os.environ.get("CTRLF_PROGRAMMER", default_cli))
@@ -28,15 +29,17 @@ def words(s):
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 def symbol(board):
-    text=subprocess.check_output([str(nm),str(here/"images"/(board+"-diag.elf"))],text=True)
+    text=subprocess.check_output([str(nm),str(image_dir/(board+"-diag.elf"))],text=True)
     return int(re.search(r"^(\w+) D "+board+r"_diag$",text,re.M)[1],16)
 def snapshot(board):
-    count=50 if board=="tag" else 23
+    count=50 if board=="tag" else (27 if image_dir.name=="streaming-images" else 23)
     s=swd("-r32",hex(symbol(board)),4*count)
     w=words(s)
     if len(w)!=count or w[0]!=targets[board][3]: raise ValueError("Diagnostic mailbox unavailable")
     names=("magic mode requested_id ticks edges pb4 vdd_mv min_mv max_mv adc_raw adc_errors tx_frames active_id version windows"
            if board=="tag" else "magic request mode hz lock fwd captures late frames id snr_x10 tone_hz runs errors heartbeat am_bursts rejected rate_hz in_menu fwd_high_raw fwd_low_raw fwd_pairs depth_qdb").split()
+    if board=="scanner" and count==27:
+        names.extend(("missed_halves","max_service_cycles","dma_faults","fast_frames"))
     row=dict(zip(names,w))
     if board=="tag":
         if row["version"]>=3:
@@ -63,7 +66,7 @@ def deploy(board,restore=False):
     uid=identify(board)
     orig=here/"originals"/(board+"-flash.bin")
     meta=orig.with_suffix(".json")
-    img=here/"images"/(board+"-diag.bin")
+    img=image_dir/(board+"-diag.bin")
     with tempfile.TemporaryDirectory() as tmp:
         def read(name,count):
             path=Path(tmp)/name
@@ -89,13 +92,17 @@ def deploy(board,restore=False):
         if digest(read("after.bin",dest.stat().st_size))!=digest(dest): raise ValueError("Readback differs")
         print(json.dumps(dict(action="restore" if restore else "install",board=board,uid=uid,sha256=digest(dest),original=digest(orig))))
 def main():
+    global image_dir
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("board",choices=targets)
     p.add_argument("action",choices=["install","restore","monitor","quiet","pilot","id"])
     p.add_argument("--id",type=int)
     p.add_argument("--seconds",type=float,default=0)
     p.add_argument("--label",default="bench")
+    p.add_argument("--streaming",action="store_true",help="Use the experimental Manchester firmware and its SWD symbols")
     a=p.parse_args()
+    if a.streaming:
+        image_dir=here/"streaming-images"
     stamp=datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     log=here/"evidence"/(stamp+"-"+a.board+"-"+re.sub(r"[^a-zA-Z0-9_-]","_",a.label)+".jsonl")
     if a.action in ("install","restore"):

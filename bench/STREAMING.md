@@ -1,0 +1,36 @@
+# Streaming receiver and Manchester uplink
+
+The five images for the current TA demo are in [images](images). The experimental builds are in [streaming-images](streaming-images). The original scanner understands the original pulse-width uplink. The experimental scanner has decoders for both formats. The experimental tags use Manchester in solid-LED ID mode. The button order is receive → ID → pilot → receive; blinking still indicates the continuous pilot. The 10 kHz addressed downlink uses its existing format.
+
+## Data path
+
+The STM32F746 uses its single Cortex-M7 for decoding and the UI. TIM2 drives ADC chip select on PA15 at 333,333 I/Q pairs/s. Two compare events send 16-bit NOPs to SPI2 via DMA, while a third DMA stream receives both ADC words into a circular buffer. The RX callback publishes a sequence number every 2,048 pairs (6.144 ms). The foreground takes a decimated snapshot, verifies that DMA still owns the opposite half, then processes the snapshot. A skipped or overwritten half resets frame synchronization. Faults and timeouts stop the stream and RF.
+
+The fast decoder compares the two backscatter tones using overlapping 3.072 ms Hann windows, advancing every 1.536 ms. LOCATE and the legacy ID decoder use 12.288 ms windows. Touch polling runs every 10 ms while acquisition continues independently. The foreground also services new ADC data during long display writes.
+
+An experimental tag sends eight alternating training chips, a five-high/three-low delimiter and 32 Manchester-coded bits (16-bit ID, then CRC-16/CCITT, MSB first). Each chip lasts 128 tag ticks, nominally 9.984 ms. This gives 50.08 coded data bits/s, one 798.72 ms frame and 20.03 ID payload bits/s including overhead. Entering ID mode midway through a frame can require the next complete frame. The scanner also recognizes a 20 ms chip for 25 bit/s receiver testing.
+
+## Build and memory
+
+The packaged tag images use [Tag commit fb1bc70](https://github.com/Senior-Design-Team-11/Tag/commit/fb1bc700d18ebe757be92a1a5960ae950a560fc4). Build from matching streaming-id scanner and tag checkouts with `python bench/build.py` in the scanner repository. It writes the new scanner, the four individually labeled tags and a generic diagnostic tag to streaming-images. The packaged scanner uses integer display formatting and omits the floating-point printf library. The regular CMake default keeps float formatting for standalone IMU console tests.
+
+| Scanner release build | Demo | Streaming |
+|---|---:|---:|
+| Linked RAM, including fixed-address gaps and minimum heap/stack reservation | 309,984 B | 266,144 B |
+| Remaining above the linker reservation (320 KiB total) | 17,696 B | 61,536 B |
+| Flash | 93,572 B | 89,084 B |
+
+RF capture, legacy localization and streaming reuse one 20,000-byte sample buffer. The linker places that buffer and short-window workspaces in SRAM1 between the fixed SWD capture and mailbox addresses. The linked margin is a memory budget; runtime stack high-water still needs a board measurement. Each named tag binary grew from 2,336 to 2,344 bytes.
+
+## Verification
+
+Native tests feed synthetic raw I/Q with independent channel offsets and noise through decimation, tone estimation, timing recovery and CRC. They cover four assigned IDs, the 0 and 65535 endpoints, ID 29162, repeated frames, ±1% relative clock drift at 50 bit/s, 25 bit/s reception, timestamp wrap, signal dropout, bad CRC and the legacy 29162 waveform. Tag-side tests check each assigned image's chip ordering plus the button, LED, addressed downlink and quiet acknowledgement behavior. For a native C11 compiler, build the scanner tests with Core/Src/app on the include path and link libm where required. Build Tag/tests/tag_modes.c with Tag/tests/mock on the include path and set TAG_ID per image.
+
+Replaying the four saved returned-tag records at 915 MHz and 20 dB attenuation yielded 14.67–17.43 dB pilot SNR in the production long-window estimator. Three of four crossed the existing 15 dB LOCATE threshold. The four matching unpowered-away records yielded −0.37 to 3.38 dB. These are offline replays of the [December 2 captures](evidence/tidr-checkoff-20261202-222205), not a new board checkoff.
+
+## First board run
+
+1. With the experimental scanner and a previous tag, select the matching ID and confirm TAG DETECTED. Use LOCATE with the tag in pilot mode for the weak-signal comparison.
+2. Put a Manchester tag in solid-LED mode. In DEV → READ ID, confirm that the displayed ID matches, CRC OK appears and the frame count advances approximately once every 0.8 s. In Search, select the matching ID and a different ID in successive runs.
+3. With the ST-LINK on the experimental scanner, run `python bench/bench.py scanner monitor --streaming --seconds 60`. Exercise touchscreen updates while receiving. Compare the change in fast_frames and dma_faults, and check missed_halves and max_service_cycles. A half-buffer lasts 1,327,104 cycles at 216 MHz. Aim for zero skipped halves and DMA faults with service time comfortably inside that budget. The JSONL output is written to bench/evidence. With the prior scanner, omit --streaming.
+4. Scope PA15 (ADC_CS) and SPI2 SCLK together. Confirm a 3 µs period, about 2.5 µs CS low and two groups of 16 clocks per conversion. Bench timing, over-the-air Manchester sensitivity and acquisition latency remain to be measured.

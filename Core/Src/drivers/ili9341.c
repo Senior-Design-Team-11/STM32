@@ -1,3 +1,4 @@
+#include "scanner_diag.h"
 #include "ili9341.h"
 
 /*
@@ -83,12 +84,13 @@ static void TFT_WriteDataBuffer(uint8_t *data, uint16_t length)
 {
     TFT_DataMode();
 
-    HAL_SPI_Transmit(
-        &hspi1,
-        data,
-        length,
-        HAL_MAX_DELAY
-    );
+    while (length) {
+        uint16_t chunk=length>512u ? 512u : length;
+        HAL_SPI_Transmit(&hspi1,data,chunk,HAL_MAX_DELAY);
+        data+=chunk;
+        length-=chunk;
+        Scanner_ServiceReceiver();
+    }
 }
 
 

@@ -1016,27 +1016,33 @@ void Scanner_Update(void)
         else ShowScreen(SCREEN_DEV);
     }
 
-    if (FT6206_GetScreenTouch(&x, &y))
-    {
-        /* Only react when the finger first touches down */
-        if (!wasTouched)
+    Scanner_ServiceReceiver();
+    static uint32_t last_touch;
+    uint32_t now=HAL_GetTick();
+    if (now-last_touch>=10u) {
+        last_touch=now;
+        if (FT6206_GetScreenTouch(&x, &y))
         {
-            switch (currentScreen)
+            /* Only react when the finger first touches down */
+            if (!wasTouched)
             {
-                case SCREEN_DEV:      if (Bench_Press(x, y)) CloseDeveloperMenu(); break;
-                case SCREEN_HOME:     OnPressHome(x, y);     break;
-                case SCREEN_KEYBOARD: OnPressKeyboard(x, y); break;
-                case SCREEN_FINDING:  OnPressFinding(x, y);  break;
-                case SCREEN_LIST:     OnPressList(x, y);     break;
-                case SCREEN_DETAILS:  OnPressDetails(x, y);  break;
+                switch (currentScreen)
+                {
+                    case SCREEN_DEV:      if (Bench_Press(x, y)) CloseDeveloperMenu(); break;
+                    case SCREEN_HOME:     OnPressHome(x, y);     break;
+                    case SCREEN_KEYBOARD: OnPressKeyboard(x, y); break;
+                    case SCREEN_FINDING:  OnPressFinding(x, y);  break;
+                    case SCREEN_LIST:     OnPressList(x, y);     break;
+                    case SCREEN_DETAILS:  OnPressDetails(x, y);  break;
+                }
             }
-        }
 
-        wasTouched = 1;
-    }
-    else
-    {
-        wasTouched = 0;
+            wasTouched = 1;
+        }
+        else
+        {
+            wasTouched = 0;
+        }
     }
 
     if (Scanner_TargetActive()) {
@@ -1052,7 +1058,6 @@ void Scanner_Update(void)
         UpdateFindingText();
     }
     if (currentScreen == SCREEN_DEV) Bench_Update();
-    HAL_Delay(10);
 }
 
 

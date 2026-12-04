@@ -1,3 +1,4 @@
+#include "adc_stream.h"
 #include "rf_test.h"
 #include "scanner_diag.h"
 #include "ad7380.h"
@@ -25,7 +26,7 @@ RfTest_Mailbox g_rftest __attribute__((section(".bss.g_rftest"), aligned(32), us
 #define CAPTURE_MAX_BLOCKS  6u
 #define CAPTURE_DEFAULT     4u
 
-static int16_t s_iq[2u * CAPTURE_PAIRS];
+_Static_assert(CAPTURE_PAIRS<=RF_SCRATCH_PAIRS, "RF scratch too small");
 
 static uint32_t s_last_fwd_tick;
 
@@ -74,7 +75,7 @@ static int32_t capture(uint32_t blocks)
     for (uint32_t k = 0; k < blocks; k++) {
         const uint16_t fwd = RfTx_ReadFwdDetRaw();
         const uint32_t t_us = HAL_GetTick() * 1000u;
-        g_rftest.adc_late += Ad7380_Capture(s_iq, CAPTURE_PAIRS, SCANNER_HW_ADC_RATE_HZ);
+        g_rftest.adc_late += Ad7380_Capture(rf_scratch, CAPTURE_PAIRS, SCANNER_HW_ADC_RATE_HZ);
 
         capture_rec_t rec = {
             .time_us = t_us,
@@ -86,7 +87,7 @@ static int32_t capture(uint32_t blocks)
             .fwd_det_raw = fwd,
             .heading_cdeg = 0,
         };
-        if (!CaptureRam_Add(&rec, s_iq)) {
+        if (!CaptureRam_Add(&rec, rf_scratch)) {
             CaptureRam_Finish();
             return RFTEST_ERR_CAPTURE_FULL;
         }
@@ -172,7 +173,7 @@ static int32_t sweep(uint32_t arg)
 
         const uint16_t fwd = RfTx_ReadFwdDetRaw();
         const uint32_t t_us = HAL_GetTick() * 1000u;
-        g_rftest.adc_late += Ad7380_Capture(s_iq, pairs, SCANNER_HW_ADC_RATE_HZ);
+        g_rftest.adc_late += Ad7380_Capture(rf_scratch, pairs, SCANNER_HW_ADC_RATE_HZ);
         capture_rec_t rec = {
             .time_us = t_us,
             .rf_hz = rf_hz,
@@ -184,7 +185,7 @@ static int32_t sweep(uint32_t arg)
             .fwd_det_raw = fwd,
             .heading_cdeg = 0,
         };
-        if (!CaptureRam_Add(&rec, s_iq)) {
+        if (!CaptureRam_Add(&rec, rf_scratch)) {
             result = RFTEST_ERR_CAPTURE_FULL;
             break;
         }

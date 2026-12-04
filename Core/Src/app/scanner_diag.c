@@ -10,7 +10,9 @@
 #include "pe43711.h"
 #include "scanner_hw.h"
 #include "bench_link.h"
+#include "stream_decode.h"
 #include "bench_dsp.h"
+#include "adc_stream.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -33,11 +35,25 @@ volatile struct {
     int32_t snr_x10, tone_hz;
     uint32_t runs, errors, heartbeat, am_bursts, rejected;
     uint32_t rate_hz, in_menu, high_raw, low_raw, pairs, depth_qdb;
+    uint32_t missed_halves, max_service_cycles, dma_faults, fast_frames;
 } scanner_diag = {.magic=0x53444731};
-static int16_t iq[PAIRS*2];
+/* The linker places receive workspaces beside the DMA ring in SRAM1.
+ * Both are filled before use, including after a receive restart. */
+#define RX_WORKSPACE __attribute__((section(".rf_work"), aligned(4)))
+static ToneFilter filter RX_WORKSPACE;
+static ManchesterReader manchester;
+static uint32_t consumed, sample_us, observed_frames, published, observed_block;
+static bool discontinuity;
+static uint32_t last_fast_signal;
+static bool have_fast_signal, last_frame_fast;
+/* Snapshot only the decimated data. DMA may reuse its input half while
+ * the foreground performs the tone projections on this private block. */
+static int32_t block[4*HOP][2] RX_WORKSPACE;
 static int mode, channel;
 
 static Pilot pilot;
+static unsigned long_count;
+_Static_assert(4*HOP==N/2,"Two DMA halves fill one pilot window");
 static IdReader reader;
 static uint32_t started, painted, last_burst;
 static const char *message="READY";
@@ -47,6 +63,7 @@ static char previous[4][48];
 static uint32_t clock10(void) { return TIM5->CNT; }
 static void stop(const char *why)
 {
+    AdStream_Stop();
     RfTx_Off();
     Lmx2571_PowerDown();
     mode=OFF;
@@ -54,6 +71,98 @@ static void stop(const char *why)
     scanner_diag.lock=0;
     message=why;
 }
+static void reset_timing(void)
+{
+    long_count=0;
+    have_fast_signal=false;
+    filter.hops=0;
+    manchester=(ManchesterReader){.previous=-1};
+    reader.level=-1;
+    reader.synced=false;
+    pilot=(Pilot){.symbol=-1};
+    discontinuity=true;
+}
+
+static bool start_stream(void)
+{
+    spectrum_init();
+    tone_init(&filter);
+    reset_timing();
+    consumed=sample_us=observed_frames=published=observed_block=0;
+    scanner_diag.missed_halves=scanner_diag.max_service_cycles=0;
+    CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+    DWT->LAR=0xC5ACCE55u;
+    DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+    return AdStream_Start();
+}
+
+/* Called in foreground, including between LCD writes. Never paints or
+ * starts another transaction on the display bus. */
+void Scanner_ServiceReceiver(void)
+{
+    if (!AdStream_Active()) return;
+    if (AdStream_Fault()) {
+        ++scanner_diag.dma_faults;
+        stop("ADC STREAM FAULT");
+        return;
+    }
+    uint32_t seq=AdStream_Sequence();
+    uint32_t delta=seq-consumed;
+    if (!delta) return;
+    uint32_t start_cycles=DWT->CYCCNT;
+    consumed=seq;
+    sample_us+=(delta-1u)*6144u;
+    if (delta>1) {
+        scanner_diag.missed_halves+=delta-1;
+        reset_timing();
+    }
+    stream_decimate(AdStream_Half(seq), block, 4*HOP);
+    if (!AdStream_Stable(seq)) {
+        ++scanner_diag.missed_halves;
+        sample_us+=6144;
+        reset_timing();
+        return;
+    }
+    /* Preserve the 12.288 ms coherent window for weak pilots and legacy
+     * IDs. Only Manchester needs a decision at each 1.536 ms hop. */
+    for (unsigned k=0;k<4;k++) {
+        sample_us+=1536;
+        if (mode!=ID || (seq==1 && !k)) continue;
+        StreamTone chip=classify(&filter,&block[k*HOP]);
+        if (chip.symbol>=0) { last_fast_signal=sample_us; have_fast_signal=true; }
+        uint16_t id;
+        if (manchester_sample(&manchester,chip.symbol,sample_us,&id)) {
+            last_frame_fast=true;
+            reader.id=id;
+            ++reader.frames;
+            ++scanner_diag.fast_frames;
+        }
+    }
+    /* AD7380 returns the previous conversion in the first pair. Substitute
+     * its neighbor in the first decimated sum before coherent integration. */
+    if (seq==1) { block[0][0]=block[1][0]; block[0][1]=block[1][1]; }
+    pilot_load(long_count,block,4*HOP);
+    long_count+=4*HOP;
+    if (long_count==N) {
+        long_count=0;
+        pilot=pilot_finish();
+        if (mode==ID) {
+            uint32_t frames=reader.frames;
+            id_sample(&reader,pilot.symbol,sample_us/1000);
+            if (reader.frames!=frames) last_frame_fast=false;
+        }
+        ++published;
+        scanner_diag.snr_x10=(int32_t)lroundf(pilot.snr*10);
+        scanner_diag.tone_hz=(int32_t)pilot.freq;
+    }
+    scanner_diag.frames=reader.frames;
+    scanner_diag.id=reader.id;
+    scanner_diag.rejected=reader.rejected;
+    ++scanner_diag.captures;
+    uint32_t elapsed=DWT->CYCCNT-start_cycles;
+    if (elapsed>scanner_diag.max_service_cycles) scanner_diag.max_service_cycles=elapsed;
+}
+
 static void line(unsigned row,const char *s)
 {
     if (!strcmp(previous[row],s)) return;
@@ -68,7 +177,9 @@ static void paint(void)
     snprintf(s,sizeof s,"%s",modes[mode]);
     line(0,s);
     if (mode==PILOT || mode==ID) {
-        snprintf(s,sizeof s,"PILOT %.1f dB @ %.0f Hz  %s",(double)pilot.snr,(double)pilot.freq,
+        int tenths=(int)lroundf(pilot.snr*10);
+        snprintf(s,sizeof s,"PILOT %s%d.%d dB @ %u Hz  %s",tenths<0 ? "-" : "",
+                 abs(tenths)/10,abs(tenths)%10,(unsigned)pilot.freq,
                  pilot.snr>=15 ? "SEEN" : "WEAK");
     } else snprintf(s,sizeof s,"%s",message);
     line(1,s);
@@ -116,7 +227,6 @@ void Bench_Enter(void)
     Locate_Stop();
     init_capture_clock();
     stop("READY");
-    spectrum_init();
     memset(previous, 0, sizeof previous);
     ILI9341_FillScreen(ILI9341_BLACK);
     ILI9341_FillRect(258, 2, 59, 30, ILI9341_NAVY);
@@ -148,7 +258,7 @@ bool Bench_TakeNavigation(bool on_home, bool in_dev)
     if (!in_dev && cmd) scanner_diag.request=0;
     return false;
 }
-static void action(unsigned choice)
+static void action(unsigned choice, bool defer_capture)
 {
     stop("RF OFF");
     if (choice==CHANNEL) { channel=(channel+1)%3; message="CHANNEL SELECTED"; return; }
@@ -182,6 +292,9 @@ static void action(unsigned choice)
     scanner_diag.frames=0;
     scanner_diag.id=0;
     message=choice==AM?"250 MS AM EVERY SECOND":"CARRIER ON  20 dB ATTENUATION";
+    if (!defer_capture && (choice==ID || choice==PILOT) && !start_stream()) {
+        stop("ADC STREAM START FAILED"); ++scanner_diag.errors; return;
+    }
     ++scanner_diag.runs;
 }
 /* AM occupies 250 ms per second. Bound blocking time and check lock and
@@ -242,7 +355,7 @@ bool Bench_Press(int16_t x, int16_t y)
     if (x<3 || x>=317 || y<89 || y>=237) return false;
     unsigned col=(unsigned)x/160, row=(unsigned)(y-89)/38;
     if ((unsigned)x%160<3 || (unsigned)x%160>=157 || (y-89)%38>=34) return false;
-    action(choices[row*2+col]);
+    action(choices[row*2+col],false);
     painted=clock10()-5000;
     return false;
 }
@@ -252,7 +365,7 @@ void Bench_Update(void)
     unsigned cmd=scanner_diag.request;
     if (cmd && cmd!=HOME) {
         scanner_diag.request=0;
-        action(cmd);
+        action(cmd,false);
         painted=clock10()-5000;
     }
     uint32_t now=clock10();
@@ -262,15 +375,7 @@ void Bench_Update(void)
         if (burst()) ++scanner_diag.am_bursts;
         else { stop("AM TIMING / LOCK FAULT"); ++scanner_diag.errors; }
     }
-    if (mode==PILOT || mode==ID) {
-        uint32_t late=Ad7380_Capture(iq,PAIRS,RATE);
-        scanner_diag.late+=late;
-        ++scanner_diag.captures;
-        pilot=measure(iq);
-        if (mode==ID) id_sample(&reader,late?-1:pilot.symbol,(clock10()-started)/10);
-        scanner_diag.snr_x10=(int32_t)lroundf(pilot.snr*10);
-        scanner_diag.tone_hz=(int32_t)pilot.freq;
-    }
+    Scanner_ServiceReceiver();
     scanner_diag.mode=mode;
     scanner_diag.lock=Lmx2571_IsPowered() && ScannerHW_PllLocked();
     scanner_diag.hz=channels[channel];
@@ -325,9 +430,8 @@ bool Target_Start(uint16_t id, bool locate)
 {
     Locate_Stop();
     init_capture_clock();
-    spectrum_init();
     channel=0;
-    action(locate ? PILOT : ID);
+    action(locate ? PILOT : ID,true);
     target_id=id;
     status=(TargetStatus){.bearing=-1};
     ever_seen=id_matched=false;
@@ -339,6 +443,7 @@ bool Target_Start(uint16_t id, bool locate)
     power_since=clock10();
     status.running=mode!=OFF;
     if (status.running && !locate && !send_address(id)) Target_Stop();
+    if (status.running && !start_stream()) { ++scanner_diag.errors; Target_Stop(); }
     return status.running;
 }
 
@@ -358,23 +463,31 @@ TargetStatus Target_Poll(void)
         Target_Stop();
         return status;
     }
-    uint32_t late=Ad7380_Capture(iq,PAIRS,RATE);
-    Pilot p=measure(iq);
+    Scanner_ServiceReceiver();
+    if (!mode) { Target_Stop(); return status; }
+    if (observed_block==published) return status;
+    observed_block=published;
+    if (discontinuity) {
+        discontinuity=false;
+        id_matched=false;
+    }
+    Pilot p=pilot;
     uint32_t now=clock10();
     uint32_t ms=(now-started)/10u;
-    bool present=!late && p.symbol==0 && p.snr>=15;
+    bool present=p.symbol==0 && p.snr>=15;
     if (mode==ID) {
-        uint32_t frames=reader.frames;
-        id_sample(&reader,late ? -1 : p.symbol,ms);
+        uint32_t frames=observed_frames;
+        observed_frames=reader.frames;
         if (reader.frames!=frames) {
             id_matched=reader.id==target_id;
             if (id_matched) last_match=now;
         }
         if (id_matched && reader.frames==frames && now-last_signal>=15000u) id_matched=false;
-        if (!late && p.symbol>=0) last_signal=now;
-        status.detected=id_matched && now-last_match<230000u && now-last_signal<15000u;
+        if (p.symbol>=0 || (have_fast_signal && sample_us-last_fast_signal<20000u)) last_signal=now;
+        uint32_t match_timeout=last_frame_fast ? 24000u : 230000u;
+        status.detected=id_matched && now-last_match<match_timeout && now-last_signal<15000u;
     } else {
-        if (!late) { power_sum+=p.pilot_power; ++power_count; }
+        power_sum+=p.pilot_power; ++power_count;
         if (now-power_since>=15000u) {
             /* Hann coherent gain and eight-sample sum convert to ADC full scale. */
             float norm=2.0f*(N-1)*32768.0f;

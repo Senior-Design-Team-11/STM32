@@ -79,8 +79,12 @@ target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     ARM_MATH_CM7    # tells arm_math.h which core it is building for
 )
 
-# Let printf print float values (%f)
-target_link_options(${CMAKE_PROJECT_NAME} PRIVATE -u _printf_float)
+# The standalone IMU console prints floating-point data. The packaged scanner
+# uses integer formatting and can omit the newlib float formatter.
+option(CTRL_RF_FLOAT_PRINTF "Include floating-point printf for IMU console tests" ON)
+if(CTRL_RF_FLOAT_PRINTF)
+    target_link_options(${CMAKE_PROJECT_NAME} PRIVATE -u _printf_float)
+endif()
 
 # Remove wrong libob.a library dependency when using cpp files
 list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)
