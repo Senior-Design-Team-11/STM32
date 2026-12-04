@@ -2,6 +2,8 @@
 
 December 2 bench evidence for each preliminary signature-sheet row. The two 4.15 entries are separate. Staff signoff is pending. Raw captures, logs and the original host results are retained in the adjacent folders.
 
+[Printable plots for the TA](../ta-checkoff/TA-checkoff.pdf) cover 1.3, 2.1, 2.3, 2.4 and 2.5. The [demo guide](../ta-checkoff/README.md) distinguishes newer firmware features from those captured measurements.
+
 | Sheet | Requirement or observed behavior | Verification level | Evidence or next measurement |
 |---|---|---|---|
 | 1.1 | Wireless power | Open | Scope a discharged C18 with external tag supply disconnected. |

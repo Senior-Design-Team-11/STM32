@@ -40,6 +40,12 @@ int main(void)
     frame(&r,65535,0,&ms); assert(r.frames==2 && r.id==65535);
     frame(&r,101,0,&ms); assert(r.frames==3 && r.id==101);
     frame(&r,101,1,&ms); assert(r.frames==3 && r.rejected==1);
+    const uint16_t demo[]={2026,6769,420,1111};
+    for(unsigned k=0;k<4;++k) {
+        frame(&r,demo[k],0,&ms);
+        assert(r.frames==4+k && r.id==demo[k]);
+    }
+    puts("PASS: four demo IDs (2026, 6769, 420, 1111)");
     puts("PASS: pilot, second tone, silence, ID 0 / 101 / 65535, corrupted CRC");
     return 0;
 }

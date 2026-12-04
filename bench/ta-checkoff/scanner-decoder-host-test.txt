@@ -1,0 +1,2 @@
+PASS: four demo IDs (2026, 6769, 420, 1111)
+PASS: pilot, second tone, silence, ID 0 / 101 / 65535, corrupted CRC

@@ -29,12 +29,14 @@ if "tag" in sys.argv or len(sys.argv)==1:
     ld = build/"tag.ld"
     ld.write_text(link.replace("(READONLY)",""))
     elf = build/"tag.elf"
-    run(binutils("gcc"),"-mcpu=cortex-m0plus","-mthumb","-Os","-g","-Wall","-Wextra",
-        "-DSTM32U031xx","-I"+str(tag/"Drivers/CMSIS/Include"),"-I"+str(dev/"Include"),
-        "-ffunction-sections","-fdata-sections",tag/"Src/tag_diag.c",
-        dev/"Source/Templates/system_stm32u0xx.c",dev/"Source/Templates/gcc/startup_stm32u031xx.s",
-        "-T"+str(ld),"-Wl,--gc-sections","--specs=nano.specs","--specs=nosys.specs","-o",elf)
-    finish(elf,"tag-diag")
+    for name, tag_id in (("tag-diag",101), ("Kathleen-2026",2026), ("Allan-6769",6769),
+                         ("Ava-420",420), ("Max-1111",1111)):
+        run(binutils("gcc"),"-mcpu=cortex-m0plus","-mthumb","-Os","-g","-Wall","-Wextra",
+            f"-DTAG_ID={tag_id}", "-DSTM32U031xx","-I"+str(tag/"Drivers/CMSIS/Include"),"-I"+str(dev/"Include"),
+            "-ffunction-sections","-fdata-sections",tag/"Src/tag_diag.c",
+            dev/"Source/Templates/system_stm32u0xx.c",dev/"Source/Templates/gcc/startup_stm32u031xx.s",
+            "-T"+str(ld),"-Wl,--gc-sections","--specs=nano.specs","--specs=nosys.specs","-o",elf)
+        finish(elf,name)
 if "scanner" in sys.argv or len(sys.argv)==1:
     # Stage the working scanner sources so toolchain compatibility edits stay local.
     source = scanner_source

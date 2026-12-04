@@ -5,7 +5,7 @@
 /* Boxcar decimation by eight after sampling, then Hann-windowed Goertzel
  * projections. The estimate is an in-band tone/noise ratio in ADC counts. */
 enum { PAIRS = 4096, N = PAIRS/8, RATE = 333333 };
-typedef struct { float freq, snr, high_snr; int symbol; } Pilot;
+typedef struct { float freq, snr, high_snr; int symbol; float pilot_power; } Pilot;
 static float samples[2][N], window[N];
 static void spectrum_init(void)
 {
@@ -50,6 +50,6 @@ static Pilot measure(const int16_t *iq)
     int symbol=-1;
     if (snr>=5 && low>2*high) symbol=0;
     if (high_snr>=5 && high>2*low) symbol=1;
-    return (Pilot){best,snr,high_snr,symbol};
+    return (Pilot){best,snr,high_snr,symbol,low};
 }
 #endif

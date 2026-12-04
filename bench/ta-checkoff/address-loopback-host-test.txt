@@ -1,0 +1,4 @@
+ID 2026: scanner AM sender -> ideal comparator -> tag decoder; wrong ID rejected and selected ID accepted. PASS
+ID 6769: scanner AM sender -> ideal comparator -> tag decoder; wrong ID rejected and selected ID accepted. PASS
+ID 420: scanner AM sender -> ideal comparator -> tag decoder; wrong ID rejected and selected ID accepted. PASS
+ID 1111: scanner AM sender -> ideal comparator -> tag decoder; wrong ID rejected and selected ID accepted. PASS

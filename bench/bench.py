@@ -29,7 +29,7 @@ def symbol(board):
     text=subprocess.check_output([str(nm),str(here/"images"/(board+"-diag.elf"))],text=True)
     return int(re.search(r"^(\w+) D "+board+r"_diag$",text,re.M)[1],16)
 def snapshot(board):
-    count=47 if board=="tag" else 23
+    count=50 if board=="tag" else 23
     s=swd("-r32",hex(symbol(board)),4*count)
     w=words(s)
     if len(w)!=count or w[0]!=targets[board][3]: raise ValueError("Diagnostic mailbox unavailable")
@@ -37,6 +37,8 @@ def snapshot(board):
            if board=="tag" else "magic request mode hz lock fwd captures late frames id snr_x10 tone_hz runs errors heartbeat am_bursts rejected rate_hz in_menu fwd_high_raw fwd_low_raw fwd_pairs depth_qdb").split()
     row=dict(zip(names,w))
     if board=="tag":
+        if row["version"]>=3:
+            row.update(rx_frames=w[47], rx_matches=w[48], last_rx_id=w[49])
         n=w[14]
         row["rises_per_100ms"]=[w[15+i%32] for i in range(max(0,n-32),n)]
     else:

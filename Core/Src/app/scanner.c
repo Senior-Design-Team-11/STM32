@@ -3,6 +3,7 @@
 #include "ili9341.h"
 #include "ft6206.h"
 #include <math.h>
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -27,10 +28,10 @@ typedef struct
 static TrackedItem items[] =
 {
     { "KEYS",    1, 101, "PERSONAL",    "2026-09-01", 0, 0 },
-    { "WALLET",  2, 102, "PERSONAL",    "2026-09-03", 0, 0 },
-    { "REMOTE",  3, 103, "HOME",        "2026-09-10", 0, 0 },
-    { "PHONE",   4, 104, "ELECTRONICS", "2026-09-15", 0, 0 },
-    { "GLASSES", 5, 105, "PERSONAL",    "2026-09-20", 0, 0 },
+    { "Kathleen", 2, 2026, "CMPE", "2026-12-03", 0, 0 },
+    { "Allan",   3, 6769, "EE",   "2026-12-03", 0, 0 },
+    { "Ava",     4,  420, "EE",   "2026-12-03", 0, 0 },
+    { "Max",     5, 1111, "EE",   "2026-12-03", 0, 0 },
 };
 
 #define ITEM_COUNT  ((int16_t)(sizeof(items) / sizeof(items[0])))
@@ -91,9 +92,16 @@ static char filterText[MAX_NAME_LEN + 1];
 static uint8_t keyboardNumbers = 0;
 
 //finding screen starting data 
-static int16_t  findAngle    = 45;
-static uint16_t findDistance = 23; //TODO: not working as of yet
-static uint8_t  findSignal   = 80; //TODO: maybe get rid of this? 
+static int16_t findAngle=-1;
+enum { SELECT_ACTION, IDENTIFY_TARGET, LOCATE_TARGET };
+static unsigned findMode;
+static bool counted;
+static TargetStatus reading;
+static char statusLine[40], levelLine[40];
+static const UI_Button btnIdentify={4,139,150,36,"ID",ILI9341_BLUE};
+static const UI_Button btnLocate={166,139,150,36,"LOCATE",ILI9341_BLUE};
+static const UI_Button btnActions={162,196,154,40,"ID / LOCATE",ILI9341_BLUE};
+
 
 //bool so a touch only counts once 
 static uint8_t wasTouched = 0;
@@ -137,7 +145,7 @@ static const UI_Button keyLetters = { 240, KEYBOARD_Y + 3 * KEY_H,  80, KEY_H, "
 
 /* Finding screen */
 #define ARROW_CX      160
-#define ARROW_CY      90
+#define ARROW_CY      72
 #define ARROW_LEN     40
 
 /*
@@ -195,7 +203,17 @@ static void DrawCenteredText(int16_t y, const char *text, uint16_t color, uint8_
 /* Returns 1 if the item name contains the search text */
 static uint8_t ItemMatches(int16_t index, const char *text)
 {
-    return strstr(items[index].name, text) != NULL;
+    const char *name=items[index].name;
+    size_t len=strlen(text);
+    if (!len) return 1;
+    for (; *name; ++name) {
+        size_t i=0;
+        while (i<len && name[i] && toupper((unsigned char)name[i])==toupper((unsigned char)text[i])) ++i;
+        if (i==len) return 1;
+    }
+    char id[6];
+    snprintf(id,sizeof id,"%u",items[index].tagId);
+    return strcmp(id,text)==0;
 }
 
 
@@ -491,46 +509,45 @@ static void DrawFindingArrow(void)
 }
 
 
-static void DrawFindingText(void)
+static void UpdateFindingText(void)
 {
-    char line[24];
-
-    /* Distance */
-    ILI9341_FillRect(0, 140, ILI9341_WIDTH, 22, ILI9341_BLACK);
-    snprintf(line, sizeof(line), "%u.%u FT", findDistance / 10, findDistance % 10);
-    DrawCenteredText(140, line, ILI9341_WHITE, 3);
-
-    //TODO: clean this up
-    /* Signal / confidence level */
-    //ILI9341_FillRect(0, 170, ILI9341_WIDTH, 16, ILI9341_BLACK);
-    //snprintf(line, sizeof(line), "SIGNAL: %u%%", findSignal);
-    //DrawCenteredText(170, line, ILI9341_LIGHTGRAY, 2);
+    const char *msg;
+    if (!reading.running) msg="RF OFF - SELECT MODE";
+    else if (reading.lost) msg="TAG LOST - REPOSITION SCANNER";
+    else if (findMode==IDENTIFY_TARGET)
+        msg=reading.detected ? "TAG DETECTED" : "WAITING FOR TARGET ID";
+    else if (reading.bearing>=0) msg="TRACKING TARGET";
+    else msg=reading.detected ? "PILOT DETECTED - SWEEP SCANNER" : "SEARCHING FOR PILOT";
+    if (strcmp(msg,statusLine)) {
+        strcpy(statusLine,msg);
+        ILI9341_FillRect(0,119,320,17,ILI9341_BLACK);
+        DrawCenteredText(119,msg,ILI9341_WHITE,strlen(msg)>26 ? 1 : 2);
+    }
+    char level[40]="";
+    if (findMode==LOCATE_TARGET && reading.running) {
+        if (reading.level_ready) snprintf(level,sizeof level,"PILOT RSSI %d dBFS (1.5 s)",reading.level_dbfs);
+        else strcpy(level,"MEASURING PILOT RSSI");
+    }
+    if (strcmp(level,levelLine)) {
+        strcpy(levelLine,level);
+        ILI9341_FillRect(0,178,320,16,ILI9341_BLACK);
+        DrawCenteredText(179,level,ILI9341_LIGHTGRAY,1);
+    }
 }
 
-
- //TODO: center the arrow and the distance
-static void DrawFindingInfo(void)
-{
-    DrawFindingArrow();
-    DrawFindingText();
-}
-
-
-//draws screen from scratch instead of a known location 
 static void DrawFinding(void)
 {
-    char line[32];
-
+    char title[40];
+    snprintf(title,sizeof title,"%s  #%u",items[selectedItem].name,items[selectedItem].tagId);
     ILI9341_FillScreen(ILI9341_BLACK);
-
-    snprintf(line, sizeof(line), "FINDING: %s", items[selectedItem].name);
-    DrawCenteredText(8, line, ILI9341_WHITE, 2);
-
-    DrawFindingInfo();
-
+    DrawCenteredText(4,title,ILI9341_WHITE,2);
+    statusLine[0]=levelLine[0]=0;
+    if (findMode==SELECT_ACTION) DrawCenteredText(68,"SELECT ID OR LOCATE",ILI9341_WHITE,2);
+    else UpdateFindingText();
+    UI_DrawButton(&btnIdentify);
+    UI_DrawButton(&btnLocate);
     UI_DrawButton(&btnCancel);
 }
-
 
 //screen view and edit 
 static UI_Button ListRow(int16_t n)
@@ -620,11 +637,12 @@ static void DrawDetails(void)
     ILI9341_DrawString(8, DETAIL_Y_ACCESS, line, ILI9341_WHITE, 2);
 
     UI_DrawButton(&btnDetailsBack);
+    UI_DrawButton(&btnActions);
 
     if (editMode)
     {
-        ILI9341_DrawString(172, 202, "TAP YELLOW", ILI9341_LIGHTGRAY, 2);
-        ILI9341_DrawString(172, 220, "TO EDIT",    ILI9341_LIGHTGRAY, 2);
+        ILI9341_DrawString(8, 173, "TAP YELLOW TO EDIT", ILI9341_LIGHTGRAY, 2);
+
     }
 }
 
@@ -736,7 +754,9 @@ static uint8_t SaveEditField(void)
 static void OpenFinding(int16_t index)
 {
     selectedItem = index;
-    items[index].timesLocated++;
+    findMode=SELECT_ACTION;
+    counted=false;
+    findAngle=-1;
 
     ShowScreen(SCREEN_FINDING);
 }
@@ -888,10 +908,20 @@ static void OnPressKeyboard(int16_t x, int16_t y)
 
 static void OnPressFinding(int16_t x, int16_t y)
 {
-    if (UI_ButtonContains(&btnCancel, x, y))
-    {
+    if (UI_ButtonContains(&btnCancel,x,y)) {
+        if (findMode!=SELECT_ACTION) Target_Stop();
+        findMode=SELECT_ACTION;
         ShowScreen(SCREEN_HOME);
+        return;
     }
+    bool locate=UI_ButtonContains(&btnLocate,x,y);
+    if (!locate && !UI_ButtonContains(&btnIdentify,x,y)) return;
+    if (findMode!=SELECT_ACTION) Target_Stop();
+    findMode=locate ? LOCATE_TARGET : IDENTIFY_TARGET;
+    reading=(TargetStatus){.bearing=-1};
+    findAngle=-1;
+    reading.running=Target_Start(items[selectedItem].tagId,locate);
+    DrawFinding();
 }
 
 
@@ -925,6 +955,7 @@ static void OnPressList(int16_t x, int16_t y)
 
 static void OnPressDetails(int16_t x, int16_t y)
 {
+    if (UI_ButtonContains(&btnActions,x,y)) { OpenFinding(selectedItem); return; }
     if (UI_ButtonContains(&btnDetailsBack, x, y))
     {
         ShowScreen(SCREEN_LIST);
@@ -957,6 +988,11 @@ HAL_StatusTypeDef Scanner_Init(void)
     return HAL_OK;
 }
 
+
+bool Scanner_TargetActive(void)
+{
+    return currentScreen==SCREEN_FINDING && findMode!=SELECT_ACTION;
+}
 
 bool Scanner_InDeveloperMenu(void)
 {
@@ -1003,6 +1039,18 @@ void Scanner_Update(void)
         wasTouched = 0;
     }
 
+    if (Scanner_TargetActive()) {
+        reading=Target_Poll();
+        if (!counted && (findMode==IDENTIFY_TARGET ? reading.detected : reading.bearing>=0)) {
+            ++items[selectedItem].timesLocated;
+            counted=true;
+        }
+        if (reading.bearing<0 && findAngle>=0) {
+            ILI9341_FillRect(ARROW_CX-ARROW_HALF,ARROW_CY-ARROW_HALF,ARROW_BOX,ARROW_BOX,ILI9341_BLACK);
+            findAngle=-1;
+        }
+        UpdateFindingText();
+    }
     if (currentScreen == SCREEN_DEV) Bench_Update();
     HAL_Delay(10);
 }
@@ -1011,25 +1059,11 @@ void Scanner_Update(void)
 void Scanner_SetFindingInfo(int16_t angle_deg, uint16_t distance_tenths,
                             uint8_t signal_pct)
 {
-    /* Only redraw the parts that changed */
-    uint8_t arrowChanged = (angle_deg != findAngle);
-    uint8_t textChanged  = (distance_tenths != findDistance || signal_pct != findSignal);
-
-    findAngle    = angle_deg;
-    findDistance = distance_tenths;
-    findSignal   = signal_pct;
-
-    if (currentScreen == SCREEN_FINDING)
-    {
-        if (arrowChanged)
-        {
-            DrawFindingArrow();
-        }
-
-        if (textChanged)
-        {
-            DrawFindingText();
-        }
+    (void)distance_tenths;
+    (void)signal_pct;
+    if (currentScreen==SCREEN_FINDING && findMode==LOCATE_TARGET && reading.bearing>=0 && angle_deg!=findAngle) {
+        findAngle=angle_deg;
+        DrawFindingArrow();
     }
 }
 

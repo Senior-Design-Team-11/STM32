@@ -4,6 +4,10 @@ December 2–3, 2026 · Team 11
 
 The scanner boots into its normal touchscreen UI. The upper-right DEV button opens pilot SNR, ID readout, CW and selectable-depth AM. Returning Home switches off the PA and PLL. The matching tag firmware supports quiet, pilot and ID transmit modes while logging VDD and comparator edge counts. [Scanner bench guide](bench/README.md) · [Tag firmware branch](https://github.com/Senior-Design-Team-11/Tag/tree/bench-diagnostics-dec02)
 
+## December 3 demo build
+
+Search, View and Edit now reach ID and LOCATE for the selected inventory item. The four labeled tag images boot listening and use SW1 to select ID or pilot. The new 10 kHz addressed downlink, selected-ID flow and live pilot bearing still require TA bench trials. [Demo guide and binaries](bench/ta-checkoff/README.md) · [Six-page measurement packet](bench/ta-checkoff/TA-checkoff.pdf)
+
 ## What the bench demonstrated
 
 | Requirement | Observed result | Remaining work |

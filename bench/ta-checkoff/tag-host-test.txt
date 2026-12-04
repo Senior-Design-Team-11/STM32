@@ -1,0 +1,4 @@
+2026: bounce, held press, three modes, CRC, wrong ID/rate, 10 kHz match and three quiet-mode flashes PASS
+6769: bounce, held press, three modes, CRC, wrong ID/rate, 10 kHz match and three quiet-mode flashes PASS
+420: bounce, held press, three modes, CRC, wrong ID/rate, 10 kHz match and three quiet-mode flashes PASS
+1111: bounce, held press, three modes, CRC, wrong ID/rate, 10 kHz match and three quiet-mode flashes PASS

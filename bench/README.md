@@ -2,6 +2,8 @@
 
 The scanner runs the bench from its touchscreen. The ST-LINK can stay on the externally powered tag during the RF tests. The scanner boots into its normal Home screen. Tap DEV in the upper right to open diagnostics. The original scanner and tag firmware are archived in originals. The [evidence register](evidence/INDEX.md) covers all 32 rows of the preliminary TIDR sheet.
 
+The [TA demo guide](ta-checkoff/README.md) covers Search, Edit, ID, LOCATE and the button-controlled demo tags. The [printable measurement packet](ta-checkoff/TA-checkoff.pdf) uses the December 2 bench captures.
+
 ## Scanner touchscreen
 
 Start with both scanner antennas connected as in the previous bench checks. The scanner boots with RF off. Each test starts at the selected channel, with a fresh 60-second wall-clock limit. A new selection ends the old test. STOP RF turns off the PA and PLL. A PLL lock failure also shuts down RF. The display labels FWD in raw detector ADC counts.
@@ -19,7 +21,7 @@ Start with both scanner antennas connected as in the previous bench checks. The 
 
 ## Tag-side measurement and logging
 
-Run these commands in this folder with the probe on tag J1. Mode and ID changes are in RAM. Reset returns to pilot mode with test ID 101. An assigned 16-bit product ID is independent of the MCU's factory UID. This bench build accepts 0 through 65535 inclusive. Permanent provisioning and uniqueness across tags require a separate assignment scheme.
+Run these commands in this folder with the probe on tag J1. Mode and ID changes are in RAM. The new demo images reset to listen mode with the assigned ID. The generic diagnostic image uses 101. An assigned 16-bit product ID is independent of the MCU's factory UID. This bench build accepts 0 through 65535 inclusive. Permanent provisioning and uniqueness across tags require a separate assignment scheme.
 
 ```powershell
 python bench.py tag quiet --seconds 4 --label comparator-baseline
