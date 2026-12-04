@@ -1,0 +1,13 @@
+{
+  "board": "scanner",
+  "uid": [
+    "002A0031",
+    "34335102",
+    "39303536"
+  ],
+  "image": "scanner-diag.bin",
+  "bytes": 92156,
+  "sha256": "6115f405e29812657bfa2c7a6faa8e4ec779b039bf11e53d59f5672bb6872b01",
+  "backup_sha256": "0b0f067f2e81f2f1dd427e2ca269b56ad3eb3872f5e0fb72ca6cb7121068fc39",
+  "already_installed": false
+}
