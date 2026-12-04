@@ -10,11 +10,7 @@
 extern I2C_HandleTypeDef hi2c1;
 
 
-/* -----------------------------------------------------------
- * Check that the touch controller is connected
- * -----------------------------------------------------------
- */
-
+// checks the touch chip is there by reading its vendor id over i2c
 HAL_StatusTypeDef FT6206_Init(void)
 {
     uint8_t vendorId;
@@ -31,11 +27,7 @@ HAL_StatusTypeDef FT6206_Init(void)
 }
 
 
-/* -----------------------------------------------------------
- * Read the first touch point
- * -----------------------------------------------------------
- */
-
+// reads the first touch point in the touch panels own coordinates returns 0 if nobody is touching
 uint8_t FT6206_GetTouch(uint16_t *x, uint16_t *y)
 {
     /*
@@ -76,11 +68,7 @@ uint8_t FT6206_GetTouch(uint16_t *x, uint16_t *y)
 }
 
 
-/* -----------------------------------------------------------
- * Read the first touch point in screen coordinates
- * -----------------------------------------------------------
- */
-
+// same thing but flips the coordinates to match the screen since the panel is portrait and the screen is landscape
 uint8_t FT6206_GetScreenTouch(int16_t *x, int16_t *y)
 {
     uint16_t raw_x;

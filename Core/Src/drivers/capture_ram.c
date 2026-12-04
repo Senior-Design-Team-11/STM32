@@ -13,6 +13,7 @@ static capture_writer_t s_w;
  * on, recent writes may still be sitting in the cache, so push them out.
  * (D-cache is currently off in main.c; this keeps it working once it's on.)
  */
+// makes sure our writes actually landed in ram so the laptop reads the right thing
 static void flush_to_ram(void)
 {
     if (SCB->CCR & SCB_CCR_DC_Msk) {
@@ -20,12 +21,14 @@ static void flush_to_ram(void)
     }
 }
 
+// starts a new capture writes a fresh file header at the start of the buffer
 void CaptureRam_Begin(void)
 {
     capture_begin(&s_w, g_ctrlf_capture, CAPTURE_RAM_BYTES, SCANNER_HW_ADC_RATE_HZ);
     flush_to_ram();
 }
 
+// adds one block of iq samples to the capture returns false when the buffer is full
 bool CaptureRam_Add(capture_rec_t *rec, const int16_t *iq)
 {
     const bool ok = capture_add(&s_w, rec, iq);
@@ -33,17 +36,20 @@ bool CaptureRam_Add(capture_rec_t *rec, const int16_t *iq)
     return ok;
 }
 
+// marks the capture as complete so the laptop tools know it finished
 void CaptureRam_Finish(void)
 {
     capture_finish(&s_w);
     flush_to_ram();
 }
 
+// how much of the 128kb buffer is used so far
 uint32_t CaptureRam_BytesUsed(void)
 {
     return s_w.used;
 }
 
+// fills the buffer with fake data (a ramp and a fake tag tone) to test the laptop dump without any rf
 void CaptureRam_SelfTest(void)
 {
     static int16_t iq[2u * 1000u];

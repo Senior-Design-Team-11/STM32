@@ -13,6 +13,7 @@
 // Absolute frequencies (9e8) times delays would lose too much precision in float.
 #define HZ_PER_MHZ       1.0e6f
 
+// default ranging settings search window outlier limits and how good a fit has to be to trust it
 void ranging_default_cfg(ranging_cfg_t *cfg)
 {
     //Unambiguous delay is 1 / channel spacing (2 us at 500 kHz), so the search window 
@@ -29,7 +30,7 @@ void ranging_default_cfg(ranging_cfg_t *cfg)
     cfg->max_range_std_m   = 0.5f;
 }
 
-// Wrap an angle into (-pi, pi)
+// wraps an angle back into -pi to pi
 static float wrap_pi(float a)
 {
     a = fmodf(a + (TWO_PI / 2.0f), TWO_PI);
@@ -39,14 +40,14 @@ static float wrap_pi(float a)
     return a - (TWO_PI / 2.0f);
 }
 
+// checks a channels reading has a real weight and no nan or inf values
 static bool usable(const ranging_point_t *p)
 {
     return p->weight > 0.0f && isfinite(p->weight) &&
            isfinite(p->phase_rad) && isfinite(p->freq_hz);
 }
 
-//Move usable points to the front, sorted by frequency. Returns how many
-//Insertion sort: n <= 64 and usually already almost sorted
+// moves the usable readings to the front and sorts them by freq returns how many there are
 static uint32_t compact_and_sort(ranging_point_t *pts, uint32_t n)
 {
     uint32_t m = 0;
@@ -74,6 +75,7 @@ static uint32_t compact_and_sort(ranging_point_t *pts, uint32_t n)
 //The rotation for each step is applied by multiplying with a fixed phasor,
 //so the inner loop is 4 multiplies per reading instead of a sin/cos.
  
+// step 1 try every possible delay and keep the one that lines up all the phases best (see the comment above)
 static void coarse_search(const ranging_cfg_t *cfg, const ranging_point_t *pts,
                           const float *x_mhz, uint32_t m,
                           float *tau_best, float *offset_best)
@@ -122,7 +124,7 @@ typedef struct {
     uint32_t n; //points in the fit
 } fit_t;
 
-//Weighted least-squares line through the kept points' unwrapped phases.
+// fits a straight line through phase vs freq giving the trusted channels more say
 static bool wls_fit(const ranging_point_t *pts, const float *x, const float *u,
                     const bool *keep, uint32_t m, fit_t *f)
 {
@@ -168,6 +170,7 @@ static bool wls_fit(const ranging_point_t *pts, const float *x, const float *u,
     return true;
 }
 
+// sanity checks the settings so a bad config cant make the search loop run forever
 static bool cfg_ok(const ranging_cfg_t *c)
 {
     return c->tau_step_s > 0.0f && c->tau_max_s >= c->tau_min_s &&
@@ -175,6 +178,8 @@ static bool cfg_ok(const ranging_cfg_t *c)
            c->outlier_rad > 0.0f;
 }
 
+// the main stage 7 step takes phase on each channel fits a line and turns its slope into a distance
+// also rejects outliers and says if the answer is good enough to trust
 ranging_status_t ranging_estimate(const ranging_cfg_t *cfg, ranging_point_t *pts, uint32_t n, ranging_result_t *out)
 {
     if (out == NULL) {

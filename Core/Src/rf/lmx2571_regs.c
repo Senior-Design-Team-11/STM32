@@ -23,11 +23,13 @@
 #define R0_BASE            0x0002u
 #define R0_FCAL_EN         0x0001u
 
+// checks the freq is one the pll can actually make with our setup
 static bool in_range(uint32_t rf_hz)
 {
     return rf_hz >= LMX2571_MIN_HZ && rf_hz <= LMX2571_MAX_HZ;
 }
 
+// fills in the default settings output power levels and charge pump current for a given freq
 void lmx2571_default_cfg(lmx2571_cfg_t *cfg, uint32_t rf_hz)
 {
     cfg->rf_hz = rf_hz;
@@ -38,24 +40,27 @@ void lmx2571_default_cfg(lmx2571_cfg_t *cfg, uint32_t rf_hz)
                                 was designed for. */
 }
 
-/* N-divider pieces for rf_hz. */
+// splits the freq into the whole number and fraction parts of the pll divider
 static void split_n(uint32_t rf_hz, uint32_t *n_int, uint32_t *num)
 {
     *n_int = rf_hz / LMX2571_HZ_PER_N;
     *num = rf_hz % LMX2571_HZ_PER_N;     /* < DEN, because HZ_PER_N == DEN */
 }
 
+// builds register 4 which holds the whole number part of the divider plus a couple fixed settings
 static uint16_t r4_value(uint32_t n_int)
 {
     return (uint16_t)((PRESCALER_DIV2 << 15) | (FRAC_ORDER_3RD << 12) | (n_int & 0xFFFu));
 }
 
 /* R1/R17: DEN[23:16] in [15:8], NUM[23:16] in [7:0]. */
+// builds register 1 the top bits of the fraction
 static uint16_t r1_value(uint32_t num)
 {
     return (uint16_t)((((LMX2571_DEN >> 16) & 0xFFu) << 8) | ((num >> 16) & 0xFFu));
 }
 
+// builds the full list of register writes for powering up R60 down to R0 (writing R0 last starts calibration)
 bool lmx2571_build_init(const lmx2571_cfg_t *cfg, lmx2571_write_t out[LMX2571_INIT_WRITES])
 {
     if (!in_range(cfg->rf_hz) || cfg->cp_current == 0u || cfg->cp_current > 31u ||
@@ -127,6 +132,7 @@ bool lmx2571_build_init(const lmx2571_cfg_t *cfg, lmx2571_write_t out[LMX2571_IN
     return k == LMX2571_INIT_WRITES;
 }
 
+// builds just the 4 writes needed to change freq returns false if the freq is out of range
 bool lmx2571_build_freq(uint32_t rf_hz, lmx2571_write_t out[LMX2571_FREQ_WRITES])
 {
     if (!in_range(rf_hz)) {
@@ -142,6 +148,7 @@ bool lmx2571_build_freq(uint32_t rf_hz, lmx2571_write_t out[LMX2571_FREQ_WRITES]
     return true;
 }
 
+// does the math backwards to get the exact output freq from the divider values (the tests use this to check our numbers)
 double lmx2571_out_hz(uint32_t n_int, uint32_t num)
 {
     const double f_pd = (double)LMX2571_OSCIN_HZ * MULT_BYPASS / (PLL_R_PRE * PLL_R);

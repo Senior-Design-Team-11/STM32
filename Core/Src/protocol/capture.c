@@ -10,6 +10,7 @@
 
 static const char MAGIC[8] = {'C', 'T', 'R', 'L', 'F', 'C', 'A', 'P'};
 
+// write and read 16 and 32 bit numbers byte by byte (low byte first) so the format is the same everywhere
 static void put16(uint8_t *p, uint16_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); }
 static void put32(uint8_t *p, uint32_t v)
 {
@@ -21,11 +22,13 @@ static uint32_t get32(const uint8_t *p)
     return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
 }
 
+// how many bytes one record takes 28 byte header plus 4 bytes per iq pair
 uint32_t capture_record_bytes(uint32_t n_pairs)
 {
     return CAPTURE_REC_HDR_BYTES + 4u * n_pairs;
 }
 
+// writes the 32 byte file header magic version sample rate record count bytes used flags
 static void write_file_header(capture_writer_t *w, uint32_t adc_rate_hz, uint32_t flags)
 {
     uint8_t *h = w->buf;
@@ -39,6 +42,7 @@ static void write_file_header(capture_writer_t *w, uint32_t adc_rate_hz, uint32_
     put32(h + 28, 0);
 }
 
+// starts a new capture in a buffer
 bool capture_begin(capture_writer_t *w, uint8_t *buf, uint32_t cap, uint32_t adc_rate_hz)
 {
     if (w == NULL || buf == NULL || cap < CAPTURE_HDR_BYTES) {
@@ -52,6 +56,8 @@ bool capture_begin(capture_writer_t *w, uint8_t *buf, uint32_t cap, uint32_t adc
     return true;
 }
 
+// adds one block of samples with its header and crc then updates the file header
+// so even a half finished capture can still be read
 bool capture_add(capture_writer_t *w, capture_rec_t *rec, const int16_t *iq)
 {
     const uint32_t need = capture_record_bytes(rec->n_pairs);
@@ -85,11 +91,13 @@ bool capture_add(capture_writer_t *w, capture_rec_t *rec, const int16_t *iq)
     return true;
 }
 
+// sets the complete flag in the header
 void capture_finish(capture_writer_t *w)
 {
     put32(w->buf + 24, get32(w->buf + 24) | CAPTURE_FILE_COMPLETE);
 }
 
+// laptop side checks the header and gets ready to read records
 capture_status_t capture_open(capture_reader_t *r, const uint8_t *buf, uint32_t len)
 {
     memset(r, 0, sizeof *r);
@@ -107,6 +115,7 @@ capture_status_t capture_open(capture_reader_t *r, const uint8_t *buf, uint32_t 
     return CAPTURE_OK;
 }
 
+// reads the next record and checks its crc returns CAPTURE_END when theres no more
 capture_status_t capture_next(capture_reader_t *r, capture_rec_t *rec, const uint8_t **iq)
 {
     if (r->pos >= r->len) {
@@ -141,6 +150,7 @@ capture_status_t capture_next(capture_reader_t *r, capture_rec_t *rec, const uin
     return CAPTURE_OK;
 }
 
+// pulls the I and Q values for sample k out of a record
 void capture_sample(const uint8_t *iq, uint32_t k, int16_t *i, int16_t *q)
 {
     *i = (int16_t)get16(iq + 4u * k);

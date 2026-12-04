@@ -44,17 +44,19 @@ static dsp_fe_t    s_fe;
 static dsp_dwell_t s_dw;
 static loc_track_t s_trk;
 
+// the locate log lives at the very start of the capture ram buffer so this just hands back a pointer to its header
 static locate_log_hdr_t *hdr(void)
 {
     return (locate_log_hdr_t *)(void *)g_ctrlf_capture;
 }
 
+// gives the frequency for channel slot k either the fixed one if you picked one or one of the 4 channels spread across the band
 static uint32_t ch_hz(uint32_t k)
 {
     return s_fixed_hz ? s_fixed_hz : CTRLF_CH0_HZ + (uint32_t)k_ch[k] * CTRLF_CH_SPACING_HZ;
 }
 
-/* Retune with the transmitter blanked (attenuator at max) during the relock. */
+// jumps the pll to a new frequency but cranks the attenuator to max first so we dont blast junk while it relocks then puts it back
 static HAL_StatusTypeDef retune(uint32_t rf_hz)
 {
     const uint8_t atten = Pe43711_Qdb();
@@ -64,6 +66,8 @@ static HAL_StatusTypeDef retune(uint32_t rf_hz)
     return st;
 }
 
+// kicks off live direction finding sets up the adc dsp and tracker and writes a fresh log header for the laptop tools
+// pass 0 to hop across the band or a frequency to just sit on one channel
 bool Locate_Start(uint32_t fixed_hz)
 {
     if (s_active) {
@@ -100,6 +104,7 @@ bool Locate_Start(uint32_t fixed_hz)
     return true;
 }
 
+// turns locating off and puts the pll back on whatever frequency it was on before we started hopping around
 void Locate_Stop(void)
 {
     if (!s_active) {
@@ -112,12 +117,14 @@ void Locate_Stop(void)
     }
 }
 
+// just tells you if locating is running rn (pointfinder checks this so it stays off the arrow)
 bool Locate_IsActive(void)
 {
     return s_active;
 }
 
-/* Measure one channel. Returns true if the tone was measured (amp/snr filled). */
+// tunes to one channel grabs a chunk of iq samples and runs it through the dsp to get the tags amplitude snr and phase
+// the fft tone search only runs until the tone is found once after that it just measures at that freq
 static bool measure_channel(uint32_t k, float *amp_v, float *snr, float *phase, uint32_t *late)
 {
     *amp_v = 0.0f;
@@ -157,6 +164,8 @@ static bool measure_channel(uint32_t k, float *amp_v, float *snr, float *phase, 
     return true;
 }
 
+// the main locate step runs every 50ms reads the compass measures all 4 channels and feeds strength + heading into the tracker
+// then updates the arrow on the finding screen and saves a log entry
 void Locate_Poll(void)
 {
     if (!s_active) {
@@ -246,6 +255,7 @@ void Locate_Poll(void)
     }
 }
 
+// little getters so the screens and laptop tools can read the latest locate results
 locate_state_t Locate_State(void)  { return s_state; }
 uint32_t Locate_Count(void)        { return s_count; }
 int32_t  Locate_HeadingCdeg(void)  { return s_heading_cdeg; }

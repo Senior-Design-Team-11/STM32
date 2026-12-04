@@ -40,9 +40,10 @@ static IdReader reader;
 static uint32_t started, painted, last_burst;
 static const char *message="READY";
 static char previous[4][48];
-/* TIM5 is independent of the interrupt-masked ADC capture. At 10 kHz this
- * counter wraps after ~119 hours. Subtraction is unsigned throughout. */
+// reads TIM5 which counts at 10khz so this is our clock in 0.1ms ticks
+// it keeps counting even while the adc capture has interrupts off and only wraps after like 119 hours
 static uint32_t clock10(void) { return TIM5->CNT; }
+// turns the pa and pll off goes back to RF OFF mode and shows why on screen
 static void stop(const char *why)
 {
     RfTx_Off();
@@ -52,6 +53,7 @@ static void stop(const char *why)
     scanner_diag.lock=0;
     message=why;
 }
+// draws one status line at the top but only if the text changed so the screen doesnt flicker
 static void line(unsigned row,const char *s)
 {
     if (!strcmp(previous[row],s)) return;
@@ -60,6 +62,7 @@ static void line(unsigned row,const char *s)
     ILI9341_FillRect(4,y,row ? 312 : 250,18,ILI9341_BLACK);
     ILI9341_DrawString(6,y,s,row ? ILI9341_WHITE : ILI9341_CYAN,row==0 ? 2 : 1);
 }
+// fills in the 4 status lines mode then pilot snr or am readings then last id then freq pll lock and time left
 static void paint(void)
 {
     char s[48];
@@ -85,6 +88,7 @@ static void paint(void)
              (unsigned long)scanner_diag.fwd,(unsigned long)(mode && elapsed<60?60-elapsed:0));
     line(3,s);
 }
+// draws the 8 dev menu buttons the depth rate and am labels show whatever is currently picked
 static void buttons(void)
 {
     for (unsigned i = 0; i < 8; ++i) {
@@ -100,6 +104,7 @@ static void buttons(void)
     }
 }
 
+// opens the dev menu stops locate starts the TIM5 clock makes sure rf is off and draws everything
 void Bench_Enter(void)
 {
     Locate_Stop();
@@ -121,8 +126,10 @@ void Bench_Enter(void)
     paint();
 }
 
+// quick way to turn rf off from outside (rf_test calls this when the laptop says all off)
 void Bench_Stop(void) { stop("RF OFF"); }
 
+// leaving the dev menu rf off clear any laptop requests and stop the TIM5 clock
 void Bench_Leave(void)
 {
     Bench_Stop();
@@ -131,6 +138,8 @@ void Bench_Leave(void)
     TIM5->CR1=0;
 }
 
+// checks if the laptop asked over swd to open the dev menu or go home returns true if we should switch screens
+// throws away requests that dont make sense on the current screen
 bool Bench_TakeNavigation(bool on_home, bool in_dev)
 {
     unsigned cmd=scanner_diag.request;
@@ -141,6 +150,8 @@ bool Bench_TakeNavigation(bool on_home, bool in_dev)
     if (!in_dev && cmd) scanner_diag.request=0;
     return false;
 }
+// runs whatever dev button got pressed channel rate and depth just cycle to the next option
+// pilot id am and cw power up the pll (and adc if needed) and turn the carrier on at 20db attenuation
 static void action(unsigned choice)
 {
     stop("RF OFF");
@@ -177,8 +188,8 @@ static void action(unsigned choice)
     message=choice==AM?"250 MS AM EVERY SECOND":"CARRIER ON  20 dB ATTENUATION";
     ++scanner_diag.runs;
 }
-/* AM occupies 250 ms per second. Bound blocking time and check lock and
- * RF timeout on every half-cycle. Hardware remains at 20 dB between bursts. */
+// sends one 250ms am burst by flipping the attenuator high/low at the picked rate (this is the downlink to the tag)
+// checks lock and the rf timeout every half cycle and at 10khz or slower also samples the power detector to measure am depth
 static bool burst(void)
 {
     uint32_t dier=TIM6->DIER;
@@ -229,6 +240,7 @@ static bool burst(void)
     }
     return ok && RfTx_SetAtten(80)==RF_TX_OK;
 }
+// handles a tap in the dev menu returns true if HOME was tapped otherwise figures out which of the 8 buttons it was
 bool Bench_Press(int16_t x, int16_t y)
 {
     if (x>=258 && x<317 && y>=2 && y<32) return true;
@@ -240,6 +252,8 @@ bool Bench_Press(int16_t x, int16_t y)
     return false;
 }
 
+// runs every loop while in the dev menu handles laptop requests the 60s timeout and one am burst per second
+// in pilot/id mode it captures iq measures the tone and feeds the id decoder then repaints about twice a second
 void Bench_Update(void)
 {
     unsigned cmd=scanner_diag.request;

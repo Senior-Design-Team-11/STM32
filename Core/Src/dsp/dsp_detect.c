@@ -19,6 +19,7 @@ static float s_buf[2u * N_FFT];          /* interleaved re, im */
 static float s_pow[N_FFT / 2u];          /* two-sided power, bins 0 .. N/2-1 */
 static float s_noise[MAX_NOISE_BINS];
 
+// default settings search band around 2.13khz plus the snr thresholds from ctrlf_params.h
 void dsp_detect_default_cfg(dsp_detect_cfg_t *cfg)
 {
     cfg->f_min_hz      = CTRLF_PILOT_SEARCH_MIN_HZ;
@@ -29,6 +30,7 @@ void dsp_detect_default_cfg(dsp_detect_cfg_t *cfg)
     cfg->noise_hi_hz   = 10000.0f;
 }
 
+// sorts the list and returns the middle value used for the noise level so the tone cant drag it up
 static float median_inplace(float *v, uint32_t n)
 {
     /* insertion sort: n is a few hundred at most, once per dwell */
@@ -44,7 +46,7 @@ static float median_inplace(float *v, uint32_t n)
     return (n & 1u) ? v[n / 2u] : 0.5f * (v[n / 2u - 1u] + v[n / 2u]);
 }
 
-/* Is bin frequency f within 'width' of any harmonic h*f0, h = 1..5? */
+// checks if a freq is close to the tone or any of its first 5 harmonics so we skip those when measuring noise
 static bool near_harmonic(float f, float f0, float width)
 {
     for (int h = 1; h <= 5; h++) {
@@ -55,6 +57,8 @@ static bool near_harmonic(float f, float f0, float width)
     return false;
 }
 
+// the main stage 5 step fft the dwell find the strongest peak near 2.13khz and work out its exact freq
+// says tag present only if the snr is high enough and the 2nd harmonic is there too
 bool dsp_detect_tone(const dsp_detect_cfg_t *cfg, const dsp_dwell_t *dw, dsp_tone_t *out)
 {
     if (out == NULL) {

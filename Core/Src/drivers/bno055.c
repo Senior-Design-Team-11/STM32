@@ -13,6 +13,7 @@ extern I2C_HandleTypeDef hi2c1;
 
 //helper func 
 
+// writes one register on the imu over i2c
 static HAL_StatusTypeDef BNO055_Write(uint8_t reg, uint8_t value)
 {
     return HAL_I2C_Mem_Write(
@@ -27,6 +28,7 @@ static HAL_StatusTypeDef BNO055_Write(uint8_t reg, uint8_t value)
 }
 
 
+// reads one or more registers from the imu over i2c
 static HAL_StatusTypeDef BNO055_Read(uint8_t reg, uint8_t *data, uint16_t length)
 {
     return HAL_I2C_Mem_Read(
@@ -41,7 +43,7 @@ static HAL_StatusTypeDef BNO055_Read(uint8_t reg, uint8_t *data, uint16_t length
 }
 
 
-// Wait up to timeout_ms for the chip ID to read back correctly
+// keeps checking the chip id until it reads right or we time out basically waiting for the imu to boot
 static HAL_StatusTypeDef BNO055_WaitForChipId(uint32_t timeout_ms)
 {
     uint32_t start = HAL_GetTick();
@@ -61,8 +63,8 @@ static HAL_StatusTypeDef BNO055_WaitForChipId(uint32_t timeout_ms)
     return HAL_ERROR;
 }
 
-//init bno055
-
+// starts up the imu waits for it to boot resets it sets normal power and units then puts it in ndof mode
+// ndof means it fuses accel gyro and magnetometer to give a real compass heading
 HAL_StatusTypeDef BNO055_Init(void)
 {
     //The BNO055 takes about 650 ms to boot after power-up
@@ -108,8 +110,7 @@ HAL_StatusTypeDef BNO055_Init(void)
 }
 
 
-//read
-
+// reads heading roll and pitch in degrees heading is the one the arrow uses
 HAL_StatusTypeDef BNO055_GetEuler(BNO055_Euler *euler)
 {
     // 6 bytes starting at EULER_H_LSB: heading, roll, pitch as little-endian 16-bit values 16 counts = 1 degree
@@ -134,7 +135,7 @@ HAL_StatusTypeDef BNO055_GetEuler(BNO055_Euler *euler)
 }
 
 
-//read calibration 
+// reads how calibrated each sensor is 0 is bad 3 is fully calibrated
 HAL_StatusTypeDef BNO055_GetCalibration(BNO055_Calibration *calib)
 {
     //CALIB_STAT bits: 7-6 = system, 5-4 = gyro, 3-2 = accel, 1-0 = mag
@@ -155,14 +156,14 @@ HAL_StatusTypeDef BNO055_GetCalibration(BNO055_Calibration *calib)
     return HAL_OK;
 }
 
-/* Little-endian signed 16-bit value at data[i] */
+// turns 2 bytes (low byte first) into a signed 16 bit number
 static int16_t ToInt16(const uint8_t *data, uint16_t i)
 {
     return (int16_t)((data[i + 1] << 8) | data[i]);
 }
 
 
-/* Three 16-bit values at data[i], each divided by scale */
+// turns 6 bytes into an xyz vector and divides by the scale to get real units
 static BNO055_Vector ToVector(const uint8_t *data, uint16_t i, float scale)
 {
     BNO055_Vector v;
@@ -175,6 +176,7 @@ static BNO055_Vector ToVector(const uint8_t *data, uint16_t i, float scale)
 }
 
 
+// reads every sensor value in one go accel mag gyro angles quaternion gravity temp and calibration
 HAL_StatusTypeDef BNO055_GetAll(BNO055_Data *out)
 {
     /*
@@ -228,8 +230,7 @@ HAL_StatusTypeDef BNO055_GetAll(BNO055_Data *out)
 }
 
 
-//Read chip IDs, self-test result and system status
-
+// reads the chip ids self test result and status for debugging the imu
 HAL_StatusTypeDef BNO055_GetInfo(BNO055_Info *info)
 {
     uint8_t ids[6];

@@ -26,31 +26,35 @@ extern SPI_HandleTypeDef hspi1;
  * -----------------------------------------------------------
  */
 
+// chip select low so the display listens
 static void TFT_Select(void)
 {
     HAL_GPIO_WritePin(TFT_CS_PORT, TFT_CS_PIN, GPIO_PIN_RESET);
 }
 
 
+// chip select high so the display stops listening
 static void TFT_Deselect(void)
 {
     HAL_GPIO_WritePin(TFT_CS_PORT, TFT_CS_PIN, GPIO_PIN_SET);
 }
 
 
+// dc pin low means the next bytes are commands
 static void TFT_CommandMode(void)
 {
     HAL_GPIO_WritePin(TFT_DC_PORT, TFT_DC_PIN, GPIO_PIN_RESET);
 }
 
 
+// dc pin high means the next bytes are data
 static void TFT_DataMode(void)
 {
     HAL_GPIO_WritePin(TFT_DC_PORT, TFT_DC_PIN, GPIO_PIN_SET);
 }
 
 
-/* Send one command byte */
+// sends one command byte
 static void TFT_WriteCommand(uint8_t command)
 {
     TFT_CommandMode();
@@ -64,7 +68,7 @@ static void TFT_WriteCommand(uint8_t command)
 }
 
 
-/* Send one data byte */
+// sends one data byte
 static void TFT_WriteData(uint8_t data)
 {
     TFT_DataMode();
@@ -78,7 +82,7 @@ static void TFT_WriteData(uint8_t data)
 }
 
 
-/* Send multiple data bytes */
+// sends a bunch of data bytes in one spi transfer
 static void TFT_WriteDataBuffer(uint8_t *data, uint16_t length)
 {
     TFT_DataMode();
@@ -92,8 +96,7 @@ static void TFT_WriteDataBuffer(uint8_t *data, uint16_t length)
 }
 
 
-//set rect area 
-
+// tells the display which rectangle the next pixels go in then starts the pixel write
 static void ILI9341_SetAddressWindow(
     uint16_t x0,
     uint16_t y0,
@@ -131,7 +134,7 @@ static void ILI9341_SetAddressWindow(
 
 
 
-//touch init 
+// starts up the display reset wake up 16 bit color landscape mode then turns it on
 void ILI9341_Init(void)
 {
     /*
@@ -205,23 +208,15 @@ void ILI9341_Init(void)
 }
 
 
-/* -----------------------------------------------------------
- * Fill the entire screen with one RGB565 color
- * -----------------------------------------------------------
- */
-
+// fills the whole screen with one color
 void ILI9341_FillScreen(uint16_t color)
 {
     ILI9341_FillRect(0, 0, ILI9341_WIDTH, ILI9341_HEIGHT, color);
 }
 
 
-/* -----------------------------------------------------------
- * Fill a w x h rectangle whose top-left corner is (x, y).
- * Parts that fall off the screen are clipped.
- * -----------------------------------------------------------
- */
-
+// fills a rectangle with one color top left at xy cuts off anything that goes past the screen edge
+// sends the pixels in 512 byte chunks instead of one at a time so its way faster
 void ILI9341_FillRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t color)
 {
     /*
@@ -326,22 +321,14 @@ void ILI9341_FillRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t color
 }
 
 
-/* -----------------------------------------------------------
- * Draw a single pixel
- * -----------------------------------------------------------
- */
-
+// draws one pixel
 void ILI9341_DrawPixel(int16_t x, int16_t y, uint16_t color)
 {
     ILI9341_FillRect(x, y, 1, 1, color);
 }
 
 
-/* -----------------------------------------------------------
- * Draw a filled circle centered at (x0, y0)
- * -----------------------------------------------------------
- */
-
+// draws a filled circle one horizontal line per row
 void ILI9341_FillCircle(int16_t x0, int16_t y0, int16_t r, uint16_t color)
 {
     /*
@@ -361,12 +348,7 @@ void ILI9341_FillCircle(int16_t x0, int16_t y0, int16_t r, uint16_t color)
 }
 
 
-/* -----------------------------------------------------------
- * Draw a thick line from (x0, y0) to (x1, y1).
- * The line is 2 * r + 1 pixels wide.
- * -----------------------------------------------------------
- */
-
+// draws a thick line by stamping circles along it (2r+1 pixels wide)
 void ILI9341_DrawThickLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1,
                            int16_t r, uint16_t color)
 {
@@ -396,6 +378,7 @@ void ILI9341_DrawThickLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1,
     }
 }
 
+// sends a whole block of pixels at once the finding arrow uses this so it doesnt flicker
 void ILI9341_DrawImage(int16_t x, int16_t y, int16_t w, int16_t h,
                        const uint16_t *pixels)
 {
@@ -479,7 +462,7 @@ static const FontGlyph font5x7[] =
 };
 
 
-/* Find a character in the font; unknown characters draw as blank */
+// finds a letter in the font lowercase gets drawn as uppercase and anything unknown is blank
 static const uint8_t *Font_GetRows(char ch)
 {
     if (ch >= 'a' && ch <= 'z')
@@ -499,15 +482,8 @@ static const uint8_t *Font_GetRows(char ch)
 }
 
 
-/* -----------------------------------------------------------
- * Draw text with its top-left corner at (x, y).
- *
- * scale = 1 draws 5x7 pixel characters, 2 draws 10x14, etc.
- * Only the character pixels are drawn; the background is
- * left as it is.
- * -----------------------------------------------------------
- */
-
+// draws text with the top left at xy scale 1 is 5x7 pixel letters 2 is 10x14 and so on
+// only draws the letter pixels so the background stays whatever it was
 void ILI9341_DrawString(int16_t x, int16_t y, const char *text,
                         uint16_t color, uint8_t scale)
 {

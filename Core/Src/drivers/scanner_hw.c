@@ -13,6 +13,7 @@ DMA_HandleTypeDef hdma_spi2_tx;
  * NOTE: D-cache is currently off. If it is enabled later, DMA buffers must go
  * in a non-cacheable MPU region (or use SCB_InvalidateDCache_by_Addr).
  */
+// sets up the 2 dma channels for spi2 (the adc) so data can move without the cpu
 static HAL_StatusTypeDef init_spi2_dma(void)
 {
     __HAL_RCC_DMA1_CLK_ENABLE();
@@ -50,6 +51,7 @@ static HAL_StatusTypeDef init_spi2_dma(void)
     return HAL_OK;
 }
 
+// interrupt handlers for those dma channels they just pass it to the hal
 void DMA1_Stream3_IRQHandler(void) { HAL_DMA_IRQHandler(&hdma_spi2_rx); }
 void DMA1_Stream4_IRQHandler(void) { HAL_DMA_IRQHandler(&hdma_spi2_tx); }
 
@@ -59,6 +61,7 @@ void DMA1_Stream4_IRQHandler(void) { HAL_DMA_IRQHandler(&hdma_spi2_tx); }
  *       hardware by this same timer for jitter-free sampling.
  * TIM6: 16-bit basic timer -> downlink Manchester chip clock.
  */
+// sets up TIM2 and TIM6 but leaves them stopped
 static void init_timers(void)
 {
     __HAL_RCC_TIM2_CLK_ENABLE();
@@ -76,6 +79,7 @@ static void init_timers(void)
     HAL_NVIC_EnableIRQ(TIM6_DAC_IRQn);
 }
 
+// starts a timer ticking at rate_hz returns an error if that rate cant be made
 static HAL_StatusTypeDef start_timer(TIM_TypeDef *tim, uint32_t rate_hz, uint32_t max_arr)
 {
     if (rate_hz == 0 || rate_hz > SCANNER_HW_TIM_CLK_HZ) return HAL_ERROR;
@@ -90,15 +94,19 @@ static HAL_StatusTypeDef start_timer(TIM_TypeDef *tim, uint32_t rate_hz, uint32_
     return HAL_OK;
 }
 
+// start and stop the adc sample tick (TIM2)
 HAL_StatusTypeDef ScannerHW_SampleTimerStart(uint32_t rate_hz) { return start_timer(TIM2, rate_hz, 0xFFFFFFFFu); }
 void ScannerHW_SampleTimerStop(void) { TIM2->CR1 &= ~TIM_CR1_CEN; }
 
+// start and stop the downlink chip clock (TIM6) the am burst uses this to time each flip
 HAL_StatusTypeDef ScannerHW_ChipTimerStart(uint32_t chip_hz) { return start_timer(TIM6, chip_hz, 0xFFFFu); }
 void ScannerHW_ChipTimerStop(void) { TIM6->CR1 &= ~TIM_CR1_CEN; }
 
+// empty by default other code can override these to do something on each tick
 __weak void ScannerHW_OnSampleTick(void) {}
 __weak void ScannerHW_OnChipTick(void) {}
 
+// TIM2 and TIM6 interrupt handlers clear the flag and call the tick functions above
 void TIM2_IRQHandler(void)
 {
     if (TIM2->SR & TIM_SR_UIF) { TIM2->SR = ~TIM_SR_UIF; ScannerHW_OnSampleTick(); }
@@ -109,6 +117,7 @@ void TIM6_DAC_IRQHandler(void)
     if (TIM6->SR & TIM_SR_UIF) { TIM6->SR = ~TIM_SR_UIF; ScannerHW_OnChipTick(); }
 }
 
+// used when something goes really wrong rf off first then freeze and blink LED1 forever (fast for a crash)
 void ScannerHW_FaultHalt(ScannerHW_HaltReason reason)
 {
     ScannerHW_RfEmergencyOff();
@@ -123,6 +132,7 @@ void ScannerHW_FaultHalt(ScannerHW_HaltReason reason)
     }
 }
 
+// runs once at boot forces all rf stuff off first just in case then sets up dma and timers
 HAL_StatusTypeDef ScannerHW_Init(void)
 {
     /* RF safe state, regardless of what ran before: PA off, PLL disabled, latches idle, ADC deselected */

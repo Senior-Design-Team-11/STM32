@@ -176,7 +176,7 @@ static const UI_Button rowEditName     = { 0, DETAIL_Y_NAME     - 4, ILI9341_WID
 static const UI_Button rowEditTagId    = { 0, DETAIL_Y_TAG_ID   - 4, ILI9341_WIDTH, 22, "", ILI9341_BLACK };
 static const UI_Button rowEditCategory = { 0, DETAIL_Y_CATEGORY - 4, ILI9341_WIDTH, 22, "", ILI9341_BLACK };
 
-/* Width in pixels of text drawn at the given scale */
+// how many pixels wide some text is at a given size (each char is 6px times the scale)
 static int16_t TextWidth(const char *text, uint8_t scale)
 {
     int16_t len = (int16_t)strlen(text);
@@ -185,21 +185,21 @@ static int16_t TextWidth(const char *text, uint8_t scale)
 }
 
 
-/* Draw text centered horizontally on the screen */
+// draws text centered left to right on the screen at height y
 static void DrawCenteredText(int16_t y, const char *text, uint16_t color, uint8_t scale)
 {
     ILI9341_DrawString((ILI9341_WIDTH - TextWidth(text, scale)) / 2, y, text, color, scale);
 }
 
 
-/* Returns 1 if the item name contains the search text */
+// checks if an items name has the search text anywhere in it
 static uint8_t ItemMatches(int16_t index, const char *text)
 {
     return strstr(items[index].name, text) != NULL;
 }
 
 
-/* Find the n-th item matching the text. Returns -1 if none. */
+// finds the nth item that matches the search text returns -1 if there arent that many
 static int16_t FindMatch(const char *text, int16_t n)
 {
     for (int16_t i = 0; i < ITEM_COUNT; i++)
@@ -219,7 +219,7 @@ static int16_t FindMatch(const char *text, int16_t n)
 }
 
 
-//Draw the search bar 
+// draws the white search bar box with whatever you typed plus a little _ cursor
 static void DrawTextField(const UI_Button *field, const char *text)
 {
     char shown[MAX_NAME_LEN + 2];
@@ -231,7 +231,7 @@ static void DrawTextField(const UI_Button *field, const char *text)
 }
 
 
-//screen home
+// draws the home screen with the title and the dev search edit and view buttons
 static void DrawHome(void)
 {
     ILI9341_FillScreen(ILI9341_BLACK);
@@ -246,7 +246,7 @@ static void DrawHome(void)
 
  //Screen: Keyboard (Search, View/Edit filter, Edit field)
 
-//math for what the x value of keyboard should start at so that it is centered 
+// math for where each keyboard row starts so its centered the bottom row shifts over to make room for DEL
 static int16_t KeyRowX(int16_t row, const char *keys)
 {
     int16_t count = (int16_t)strlen(keys);
@@ -261,6 +261,7 @@ static int16_t KeyRowX(int16_t row, const char *keys)
 }
 
 
+// draws all the keys (letters or numbers depending on mode) plus del back space and the abc 123 toggle
 static void DrawKeyboard(void)
 {
     const char **rows = keyboardNumbers ? numbersRows : lettersRows;
@@ -290,7 +291,7 @@ static void DrawKeyboard(void)
 }
 
 
-// When a tap is registered which part of keybaord was tapped
+// figures out which key got tapped from the xy of the touch returns 0 if it wasnt a letter or number key
 static char KeyAt(int16_t x, int16_t y)
 {
     const char **rows = keyboardNumbers ? numbersRows : lettersRows;
@@ -319,7 +320,7 @@ static char KeyAt(int16_t x, int16_t y)
 }
 
 
-//suggestiosn 
+// shows the items that match what youve typed so far under the search bar or NO MATCH if nothing does
 static void DrawSuggestions(void)
 {
     /* Clear the suggestion area */
@@ -352,7 +353,7 @@ static void DrawSuggestions(void)
 }
 
 
-/* Redraw the part of the keyboard screen above the keys */
+// redraws the part above the keys in edit mode its the field and its old value otherwise its the search bar and suggestions
 static void DrawKeyboardHeader(void)
 {
     if (keyboardMode == KB_EDIT)
@@ -389,6 +390,7 @@ static void DrawKeyboardHeader(void)
 }
 
 
+// draws the whole keyboard screen from scratch
 static void DrawKeyboardScreen(void)
 {
     ILI9341_FillScreen(ILI9341_BLACK);
@@ -406,7 +408,7 @@ static void DrawKeyboardScreen(void)
 #define SWAP_BYTES(c)  ((uint16_t)(((c) << 8) | ((c) >> 8)))
 
 
-/* Draw a filled radius-r circle into arrowPixels */
+// paints a filled circle into the arrow pixel buffer basically a round brush for drawing thick lines
 static void ArrowStamp(int16_t cx, int16_t cy, int16_t r, uint16_t color)
 {
     for (int16_t y = cy - r; y <= cy + r; y++)
@@ -426,7 +428,7 @@ static void ArrowStamp(int16_t cx, int16_t cy, int16_t r, uint16_t color)
 }
 
 
-/* Same as ILI9341_DrawThickLine, but draws into arrowPixels */
+// draws a thick line into the arrow buffer by stamping circles all along it (bresenham line algorithm)
 static void ArrowLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1,
                       int16_t r, uint16_t color)
 {
@@ -453,6 +455,7 @@ static void ArrowLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1,
 }
 
 
+// draws the arrow pointing at findAngle into a buffer first then sends the whole thing to the screen at once so it doesnt flicker
 static void DrawFindingArrow(void)
 {
     uint16_t color = SWAP_BYTES(ILI9341_CYAN);
@@ -491,6 +494,7 @@ static void DrawFindingArrow(void)
 }
 
 
+// draws the distance text under the arrow (the signal % part is commented out for now)
 static void DrawFindingText(void)
 {
     char line[24];
@@ -509,6 +513,7 @@ static void DrawFindingText(void)
 
 
  //TODO: center the arrow and the distance
+// redraws both the arrow and the distance text
 static void DrawFindingInfo(void)
 {
     DrawFindingArrow();
@@ -516,7 +521,7 @@ static void DrawFindingInfo(void)
 }
 
 
-//draws screen from scratch instead of a known location 
+// draws the whole finding screen from scratch item name at the top then the arrow and the cancel button
 static void DrawFinding(void)
 {
     char line[32];
@@ -533,6 +538,7 @@ static void DrawFinding(void)
 
 
 //screen view and edit 
+// gives the button box for row n in the list so drawing and tapping always use the same spot
 static UI_Button ListRow(int16_t n)
 {
     UI_Button row = { 4, 44 + n * 38, 312, 34, "", ILI9341_DARKGRAY };
@@ -541,6 +547,7 @@ static UI_Button ListRow(int16_t n)
 }
 
 
+// draws the view/edit list screen filter box at the top then every item that matches the filter
 static void DrawList(void)
 {
     char filterLabel[32];
@@ -588,6 +595,7 @@ static void DrawList(void)
 
 //screen funcs 
 
+// draws the details page for the selected item in edit mode the lines you can change show up yellow
 static void DrawDetails(void)
 {
     const TrackedItem *item = &items[selectedItem];
@@ -629,6 +637,7 @@ static void DrawDetails(void)
 }
 
 //navigation 
+// switches to a new screen and draws it this is how all the navigation happens
 static void ShowScreen(Screen screen)
 {
     currentScreen = screen;
@@ -645,6 +654,7 @@ static void ShowScreen(Screen screen)
 }
 
 
+// opens the keyboard for searching or filtering and clears out any old text
 static void OpenKeyboard(KeyboardMode mode)
 {
     keyboardMode    = mode;
@@ -656,6 +666,7 @@ static void OpenKeyboard(KeyboardMode mode)
 }
 
 
+// opens the keyboard to edit one field of the item tag id starts on the number keys since its digits only
 static void OpenEditField(EditField field)
 {
     editField       = field;
@@ -670,10 +681,8 @@ static void OpenEditField(EditField field)
 }
 
 
-/*
- * Check inputText and store it in the field being edited.
- * Returns 1 if saved. Returns 0 and sets editError if the value is not allowed.
- */
+// checks what you typed and saves it into the field being edited returns 1 if it saved
+// returns 0 and sets editError if its not allowed like empty or a tag id thats already taken
 static uint8_t SaveEditField(void)
 {
     TrackedItem *item = &items[selectedItem];
@@ -733,6 +742,7 @@ static uint8_t SaveEditField(void)
 }
 
 
+// picks the item bumps its times located count and goes to the finding screen
 static void OpenFinding(int16_t index)
 {
     selectedItem = index;
@@ -742,6 +752,7 @@ static void OpenFinding(int16_t index)
 }
 
 
+// picks the item bumps its access count and goes to the details screen
 static void OpenDetails(int16_t index)
 {
     selectedItem = index;
@@ -751,6 +762,7 @@ static void OpenDetails(int16_t index)
 }
 
 
+// handles taps on home dev search edit or view (edit and view both open the list just with edit mode on or off)
 static void OnPressHome(int16_t x, int16_t y)
 {
     if (UI_ButtonContains(&btnDev, x, y))
@@ -776,7 +788,7 @@ static void OnPressHome(int16_t x, int16_t y)
 }
 
 
-/* Enter/GO was pressed on the keyboard screen */
+// what GO does depends on the mode search jumps to finding filter goes back to the list and edit tries to save
 static void OnKeyboardEnter(void)
 {
     switch (keyboardMode)
@@ -811,7 +823,7 @@ static void OnKeyboardEnter(void)
 }
 
 
-/* Back was pressed on the keyboard screen */
+// back on the keyboard just goes back to wherever you came from
 static void OnKeyboardBack(void)
 {
     switch (keyboardMode)
@@ -823,6 +835,7 @@ static void OnKeyboardBack(void)
 }
 
 
+// handles every tap on the keyboard screen typing deleting back toggling numbers GO or tapping a suggestion
 static void OnPressKeyboard(int16_t x, int16_t y)
 {
     size_t len = strlen(inputText);
@@ -886,6 +899,7 @@ static void OnPressKeyboard(int16_t x, int16_t y)
 }
 
 
+// only button on the finding screen is cancel which goes back home
 static void OnPressFinding(int16_t x, int16_t y)
 {
     if (UI_ButtonContains(&btnCancel, x, y))
@@ -895,6 +909,7 @@ static void OnPressFinding(int16_t x, int16_t y)
 }
 
 
+// handles taps on the list back the filter box or tapping an item to open its details
 static void OnPressList(int16_t x, int16_t y)
 {
     if (UI_ButtonContains(&btnListBack, x, y))
@@ -923,6 +938,7 @@ static void OnPressList(int16_t x, int16_t y)
 }
 
 
+// handles taps on details back or in edit mode tapping a yellow line to change it
 static void OnPressDetails(int16_t x, int16_t y)
 {
     if (UI_ButtonContains(&btnDetailsBack, x, y))
@@ -943,6 +959,8 @@ static void OnPressDetails(int16_t x, int16_t y)
     }
 }
 
+// runs once at startup checks the touch chip is there then shows home
+// if touch is missing it puts an error on screen since the ui is useless without it
 HAL_StatusTypeDef Scanner_Init(void)
 {
     if (FT6206_Init() != HAL_OK)
@@ -958,17 +976,21 @@ HAL_StatusTypeDef Scanner_Init(void)
 }
 
 
+// tells other code if were in the dev menu rf_test uses this so it doesnt fight the dev menu over the radio
 bool Scanner_InDeveloperMenu(void)
 {
     return currentScreen == SCREEN_DEV;
 }
 
+// leaves the dev menu shuts rf off and goes back home
 static void CloseDeveloperMenu(void)
 {
     Bench_Leave();
     ShowScreen(SCREEN_HOME);
 }
 
+// runs every pass of the main loop checks for a new tap and sends it to whatever screen is showing
+// also handles dev menu open/close requests from the laptop and the 10ms delay at the end sets the loop speed
 void Scanner_Update(void)
 {
     int16_t x;
@@ -1008,6 +1030,8 @@ void Scanner_Update(void)
 }
 
 
+// pointfinder or locate calls this to update the arrow distance and signal
+// only redraws the parts that actually changed and only if the finding screen is up
 void Scanner_SetFindingInfo(int16_t angle_deg, uint16_t distance_tenths,
                             uint8_t signal_pct)
 {
@@ -1035,6 +1059,7 @@ void Scanner_SetFindingInfo(int16_t angle_deg, uint16_t distance_tenths,
 
 //button helpers fun 
 
+// draws a colored box with the label centered in it
 void UI_DrawButton(const UI_Button *button)
 {
     const uint8_t scale = 2;
@@ -1055,6 +1080,7 @@ void UI_DrawButton(const UI_Button *button)
 }
 
 
+// checks if a tap at xy landed inside the button
 uint8_t UI_ButtonContains(const UI_Button *button, int16_t x, int16_t y)
 {
     return (x >= button->x) && (x < button->x + button->w) &&

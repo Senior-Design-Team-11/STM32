@@ -10,6 +10,7 @@
 
 #define BIN_DEG  (360.0f / (float)LOC_BINS)
 
+// default tracker settings most of these are placeholders until we test with the real antennas
 void loc_default_cfg(loc_cfg_t *c)
 {
     c->strength_tau_s   = 8.0f;     /* PLACEHOLDER: how long a sweep is remembered */
@@ -22,30 +23,34 @@ void loc_default_cfg(loc_cfg_t *c)
     c->lost_timeout_ms  = CTRLF_LOST_TIMEOUT_MS;
 }
 
+// starts a fresh tracker empty strength map and no distance yet
 void loc_init(loc_track_t *t, const loc_cfg_t *cfg)
 {
     memset(t, 0, sizeof *t);
     t->cfg = *cfg;
 }
 
+// wraps an angle into 0 to 360
 static float wrap360(float a)
 {
     a = fmodf(a, 360.0f);
     return (a < 0.0f) ? a + 360.0f : a;
 }
 
+// the arrow angle on screen is just where the tag is minus where youre facing
 float loc_arrow_deg(float bearing_deg, float heading_now_deg)
 {
     return wrap360(bearing_deg - heading_now_deg);
 }
 
+// which of the 36 heading bins (10 deg each) a heading goes in
 static uint32_t bin_of(float heading_deg)
 {
     uint32_t b = (uint32_t)(wrap360(heading_deg + 0.5f * BIN_DEG) / BIN_DEG);
     return (b >= LOC_BINS) ? 0u : b;
 }
 
-/* Fade a bin's memory to time now. */
+// fades out a bins old readings based on how long ago they were so the map forgets stale data
 static void decay_bin(loc_track_t *t, uint32_t b, uint32_t now_ms)
 {
     const float dt = (float)(now_ms - t->bin_t_ms[b]) * 1e-3f;
@@ -57,6 +62,7 @@ static void decay_bin(loc_track_t *t, uint32_t b, uint32_t now_ms)
     t->bin_t_ms[b] = now_ms;
 }
 
+// files one signal strength reading under the heading it was taken at skips it if the snr is too low
 void loc_add_strength(loc_track_t *t, uint32_t t_ms, float heading_deg, float amp, float snr)
 {
     if (!(snr >= t->cfg.min_snr) || !(amp >= 0.0f) || !isfinite(heading_deg)) {
@@ -73,6 +79,7 @@ void loc_add_strength(loc_track_t *t, uint32_t t_ms, float heading_deg, float am
 
 /* ---- range Kalman filter: state [range, speed] ---- */
 
+// kalman predict step moves the distance forward by speed x time and grows the uncertainty a bit
 static void kf_predict(loc_track_t *t, uint32_t now_ms)
 {
     const float dt = (float)(now_ms - t->kf_t_ms) * 1e-3f;
@@ -89,6 +96,8 @@ static void kf_predict(loc_track_t *t, uint32_t now_ms)
     t->kf_t_ms = now_ms;
 }
 
+// feeds a new distance from ranging into the kalman filter throws it out if its way off from what we expected
+// (nothing calls this on the board yet since ranging isnt wired up)
 void loc_add_range(loc_track_t *t, uint32_t t_ms, const ranging_result_t *r)
 {
     if (r == NULL || !r->valid) {
@@ -130,6 +139,8 @@ void loc_add_range(loc_track_t *t, uint32_t t_ms, const ranging_result_t *r)
 
 /* ---- bearing from the strength map ---- */
 
+// finds the tags direction from the strength map smooths it finds the peak and checks the peak is real
+// (you swept past it on both sides and it stands out enough) then sets the bearing and confidence
 static void find_bearing(loc_track_t *t, uint32_t now_ms, loc_estimate_t *out)
 {
     float v[LOC_BINS];
@@ -200,6 +211,7 @@ static void find_bearing(loc_track_t *t, uint32_t now_ms, loc_estimate_t *out)
     out->confidence_pct = 100.0f * c_contrast * c_cover;
 }
 
+// gives the latest answer bearing distance warmer or colder and status (searching tracking found or lost)
 void loc_estimate(loc_track_t *t, uint32_t t_ms, loc_estimate_t *out)
 {
     memset(out, 0, sizeof *out);

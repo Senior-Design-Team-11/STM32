@@ -14,6 +14,7 @@ static float s_taps[DSP_FE_NUM_TAPS];
  * (~-74 dB). Symmetric taps -> linear phase: same small delay at every
  * frequency, and the same on I and Q, so it doesn't change the tag's phase.
  */
+// works out the 32 filter taps for the given sample rate
 static void design_lowpass(float fs_hz)
 {
     const float fc = DSP_FE_CUTOFF_HZ / fs_hz;           /* cycles per sample */
@@ -33,11 +34,13 @@ static void design_lowpass(float fs_hz)
     }
 }
 
+// hands back the filter taps (the tests use this)
 const float *dsp_fe_taps(void)
 {
     return s_taps;
 }
 
+// sets up the front end designs the filter works out volts per adc count and how many samples to skip after a hop
 void dsp_fe_init(dsp_fe_t *fe, float fs_in_hz)
 {
     design_lowpass(fs_in_hz);
@@ -47,6 +50,7 @@ void dsp_fe_init(dsp_fe_t *fe, float fs_in_hz)
     dsp_fe_reset(fe);
 }
 
+// call after every channel hop clears the filter memory so the last channel doesnt leak in and restarts the settle count
 void dsp_fe_reset(dsp_fe_t *fe)
 {
     /* Re-init clears the filter's memory, so the old channel can't leak in. */
@@ -57,6 +61,7 @@ void dsp_fe_reset(dsp_fe_t *fe)
     fe->since_reset = 0;
 }
 
+// same as reset but for when you already waited for things to settle so only the filter warmup gets skipped (locate uses this)
 void dsp_fe_reset_settled(dsp_fe_t *fe)
 {
     dsp_fe_reset(fe);
@@ -64,6 +69,7 @@ void dsp_fe_reset_settled(dsp_fe_t *fe)
     fe->since_reset = (fe->settle_in > DSP_FE_NUM_TAPS) ? fe->settle_in - DSP_FE_NUM_TAPS : 0u;
 }
 
+// empties the dwell buffer before filling it for a new channel
 void dsp_dwell_clear(dsp_dwell_t *dw, float fs_hz)
 {
     dw->n = 0;
@@ -72,6 +78,8 @@ void dsp_dwell_clear(dsp_dwell_t *dw, float fs_hz)
     dw->overflow = 0;
 }
 
+// the main stage 4 step takes raw adc samples converts to volts counts clipping filters and keeps every 4th one
+// drops samples from the settle time and puts the clean ones in the dwell buffer for stages 5 and 6
 dsp_fe_status_t dsp_fe_process(dsp_fe_t *fe, const int16_t *iq, uint32_t n,
                                bool blank, dsp_dwell_t *dw)
 {

@@ -8,6 +8,7 @@ extern ADC_HandleTypeDef hadc1;
 static bool s_on;
 static uint32_t s_on_tick;
 
+// keeps the attenuation between our safety minimum (15db) and the max so we never go too loud
 static uint8_t clamp_atten(uint8_t qdb)
 {
     if (qdb < RF_TX_MIN_ATTEN_QDB) {
@@ -19,6 +20,8 @@ static uint8_t clamp_atten(uint8_t qdb)
     return qdb;
 }
 
+// turns the power amp on in the safe order attenuator max then supply then bias then lower the attenuation
+// refuses if the pll isnt locked and starts the 2 minute safety timer
 RfTx_Result RfTx_On(uint8_t atten_qdb)
 {
     if (s_on) {
@@ -50,6 +53,7 @@ RfTx_Result RfTx_On(uint8_t atten_qdb)
     return RF_TX_OK;
 }
 
+// changes the tx power while on (cant go below the safety min) this is what the am downlink flips back and forth
 RfTx_Result RfTx_SetAtten(uint8_t atten_qdb)
 {
     const uint8_t qdb = s_on ? clamp_atten(atten_qdb)
@@ -57,6 +61,7 @@ RfTx_Result RfTx_SetAtten(uint8_t atten_qdb)
     return Pe43711_SetQdb(qdb) == HAL_OK ? RF_TX_OK : RF_TX_ERR_BUS;
 }
 
+// turns the amp off in reverse order attenuator max then bias off then supply off safe to call whenever
 void RfTx_Off(void)
 {
     (void)Pe43711_SetQdb(PE43711_MAX_QDB);     /* best effort; the pins below are what matter */
@@ -66,6 +71,8 @@ void RfTx_Off(void)
     s_on = false;
 }
 
+// the safety check that runs every loop turns the amp off if its been on 2 min or the pll lost lock
+// returns true if it just turned it off
 bool RfTx_Poll(void)
 {
     if (!s_on) {
@@ -78,11 +85,13 @@ bool RfTx_Poll(void)
     return false;
 }
 
+// is the amp on rn
 bool RfTx_IsOn(void)
 {
     return s_on;
 }
 
+// how many ms until the safety timer shuts the amp off
 uint32_t RfTx_MsLeft(void)
 {
     if (!s_on) {
@@ -92,6 +101,7 @@ uint32_t RfTx_MsLeft(void)
     return elapsed >= RF_TX_MAX_ON_MS ? 0 : RF_TX_MAX_ON_MS - elapsed;
 }
 
+// reads the forward power detector with the stm32s own adc raw number not calibrated to dbm yet (0xFFFF if the read failed)
 uint16_t RfTx_ReadFwdDetRaw(void)
 {
     uint16_t v = 0xFFFFu;

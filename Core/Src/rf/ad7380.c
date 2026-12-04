@@ -29,11 +29,14 @@ static uint32_t s_ns_per_sample;
 
 /* ---- Low-level SPI2 access (registers, so a sample fits in 2 us) --------- */
 
+// chip select pins written straight to the register cuz the hal is too slow for 2us per sample
 static inline void cs_low(void)  { ADC_CS_GPIO_Port->BSRR = (uint32_t)ADC_CS_Pin << 16; }
 static inline void cs_high(void) { ADC_CS_GPIO_Port->BSRR = ADC_CS_Pin; }
 
+// drops a 16 bit word into the spi transmit fifo
 static inline void spi_put(uint16_t v) { *(volatile uint16_t *)&SPI2->DR = v; }
 
+// waits for a 16 bit word to come back on spi and returns it
 static inline uint16_t spi_get(void)
 {
     while (!(SPI2->SR & SPI_SR_RXNE)) {
@@ -41,6 +44,7 @@ static inline uint16_t spi_get(void)
     return *(volatile uint16_t *)&SPI2->DR;
 }
 
+// throws away anything leftover in the spi receive fifo so we dont read old data
 static void spi_flush_rx(void)
 {
     while (SPI2->SR & SPI_SR_RXNE) {
@@ -48,7 +52,7 @@ static void spi_flush_rx(void)
     }
 }
 
-/* 16-clock frame (register write or read request). Returns what came out on SDOA. */
+// one 16 clock frame used for register writes and read requests returns what came back
 static uint16_t frame16(uint16_t sdi)
 {
     cs_low();
@@ -58,7 +62,7 @@ static uint16_t frame16(uint16_t sdi)
     return a;
 }
 
-/* 32-clock frame in 1-wire mode: first word = ADC A, second = ADC B. */
+// one 32 clock frame this is a single sample first word is adc A (Q) then adc B (I)
 static inline void frame32(uint16_t *a, uint16_t *b)
 {
     cs_low();
@@ -69,7 +73,7 @@ static inline void frame32(uint16_t *a, uint16_t *b)
     cs_high();
 }
 
-/* SPI mode 2, and enable SPI2 so SCLK sits at its idle level (high) before any CS. */
+// puts spi2 in the mode the adc wants and turns it on so the clock idles high before we start
 static HAL_StatusTypeDef spi_setup(void)
 {
     if (hspi2.Init.CLKPolarity != SPI_POLARITY_HIGH || hspi2.Init.CLKPhase != SPI_PHASE_1EDGE) {
@@ -84,6 +88,8 @@ static HAL_StatusTypeDef spi_setup(void)
     return HAL_OK;
 }
 
+// resets the adc sets internal reference and 1 wire mode waits for the reference to settle
+// then reads the config back to make sure the adc is actually there
 HAL_StatusTypeDef Ad7380_Init(void)
 {
     cs_high();
@@ -108,17 +114,19 @@ HAL_StatusTypeDef Ad7380_Init(void)
     return ((a & 0x0FFFu) == CONFIG2_SDO_1WIRE) ? HAL_OK : HAL_ERROR;
 }
 
+// what the config readback was during init (for debugging)
 uint16_t Ad7380_LastReadback(void)
 {
     return s_readback;
 }
 
+// how long each sample took on average in the last capture in ns has to stay under the sample period
 uint32_t Ad7380_LastNsPerSample(void)
 {
     return s_ns_per_sample;
 }
 
-/* CPU cycle counter, to measure how long one sample really takes. */
+// turns on the cpu cycle counter so we can time exactly how long each sample takes
 static void cyccnt_start(void)
 {
     CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
@@ -127,6 +135,8 @@ static void cyccnt_start(void)
     DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
 }
 
+// grabs n_pairs of I and Q samples paced by TIM2 with interrupts off the whole time so nothing messes up timing
+// returns how many samples were late 0 means the capture is good
 uint32_t Ad7380_Capture(int16_t *iq, uint32_t n_pairs, uint32_t rate_hz)
 {
     uint32_t late = 0;

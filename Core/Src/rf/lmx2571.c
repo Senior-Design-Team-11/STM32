@@ -6,6 +6,7 @@
 static bool s_powered;
 static uint32_t s_rf_hz;
 
+// sends a list of register writes to the pll one after another stops if any of them fail
 static HAL_StatusTypeDef write_all(const lmx2571_write_t *w, unsigned n)
 {
     for (unsigned k = 0; k < n; k++) {
@@ -16,6 +17,7 @@ static HAL_StatusTypeDef write_all(const lmx2571_write_t *w, unsigned n)
     return HAL_OK;
 }
 
+// waits for the pll lock pin to go high gives up after 20ms
 static HAL_StatusTypeDef wait_lock(void)
 {
     const uint32_t t0 = HAL_GetTick();
@@ -27,6 +29,8 @@ static HAL_StatusTypeDef wait_lock(void)
     return HAL_OK;
 }
 
+// turns the pll on resets it writes every register for the freq we want then waits for it to lock
+// after this the carrier is actually being made (but the pa is still off)
 HAL_StatusTypeDef Lmx2571_PowerUp(uint32_t rf_hz)
 {
     lmx2571_cfg_t cfg;
@@ -57,6 +61,7 @@ HAL_StatusTypeDef Lmx2571_PowerUp(uint32_t rf_hz)
     return st;
 }
 
+// retunes while its already on only writes the 4 registers that set frequency so its quick (locate hops with this)
 HAL_StatusTypeDef Lmx2571_SetFrequency(uint32_t rf_hz)
 {
     lmx2571_write_t w[LMX2571_FREQ_WRITES];
@@ -71,6 +76,7 @@ HAL_StatusTypeDef Lmx2571_SetFrequency(uint32_t rf_hz)
     return st;
 }
 
+// pulls the chip enable pin low so the pll and both its outputs go off
 void Lmx2571_PowerDown(void)
 {
     HAL_GPIO_WritePin(PLL_CE_GPIO_Port, PLL_CE_Pin, GPIO_PIN_RESET);
@@ -78,11 +84,13 @@ void Lmx2571_PowerDown(void)
     s_rf_hz = 0;
 }
 
+// is the pll on rn
 bool Lmx2571_IsPowered(void)
 {
     return s_powered;
 }
 
+// what freq were locked at (0 if its off or didnt lock)
 uint32_t Lmx2571_FrequencyHz(void)
 {
     return s_rf_hz;

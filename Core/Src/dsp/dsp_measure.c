@@ -25,6 +25,7 @@ static float s_win[DSP_DWELL_MAX];
 
 typedef struct { float re, im; } cpx_t;
 
+// default settings duty cycle high pass corner and the snr limits from ctrlf_params.h
 void dsp_measure_default_cfg(dsp_meas_cfg_t *cfg)
 {
     cfg->duty            = CTRLF_PILOT_DUTY;
@@ -35,6 +36,7 @@ void dsp_measure_default_cfg(dsp_meas_cfg_t *cfg)
     cfg->min_samples     = 256u;
 }
 
+// little complex number helpers multiply conjugate and magnitude squared
 static cpx_t cmul(cpx_t a, cpx_t b) { return (cpx_t){a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re}; }
 static cpx_t cconj(cpx_t a)         { return (cpx_t){a.re, -a.im}; }
 static float cabs2(cpx_t a)         { return a.re * a.re + a.im * a.im; }
@@ -44,6 +46,7 @@ static float cabs2(cpx_t a)         { return a.re * a.re + a.im * a.im; }
  * The reference wave is made by repeatedly rotating a unit phasor, renormalized
  * every 256 steps so float rounding can't make it grow or shrink.
  */
+// lock in measurement basically asks how much of freq f is in the signal and at what phase for both I and Q
 static void lockin(const float *x, const float *y, uint32_t n, float mx, float my,
                    float f_over_fs, float wsum, cpx_t *a, cpx_t *b)
 {
@@ -70,7 +73,7 @@ static void lockin(const float *x, const float *y, uint32_t n, float mx, float m
     *b = (cpx_t){br * scale, bi * scale};
 }
 
-/* First-order high-pass response H(f) = (j f/fc) / (1 + j f/fc). */
+// the analog high pass filters response at freq f so we can undo its effect on amplitude and phase
 static cpx_t hpf(float f, float fc)
 {
     if (fc <= 0.0f) {
@@ -81,6 +84,7 @@ static cpx_t hpf(float f, float fc)
     return (cpx_t){x * x / den, x / den};
 }
 
+// wraps an angle back into -pi to pi
 static float wrap_pi(float a)
 {
     while (a > PI) a -= 2.0f * PI;
@@ -88,6 +92,8 @@ static float wrap_pi(float a)
     return a;
 }
 
+// the main stage 6 step measures the tags amplitude phase and snr on one channel at the tone freq
+// uses the 2nd harmonic to pick the right one of two phases 180 apart then gives the channel a trust weight
 bool dsp_measure(const dsp_meas_cfg_t *cfg, const dsp_dwell_t *dw, float tone_hz,
                  dsp_meas_t *out)
 {
@@ -178,6 +184,7 @@ bool dsp_measure(const dsp_meas_cfg_t *cfg, const dsp_dwell_t *dw, float tone_hz
     return out->weight > 0.0f;
 }
 
+// packs a measurement into the format the ranging code wants freq phase and weight
 ranging_point_t dsp_meas_to_point(const dsp_meas_t *m, float rf_hz)
 {
     return (ranging_point_t){rf_hz, m->phase_rad, m->weight};
