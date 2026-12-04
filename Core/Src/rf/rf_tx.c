@@ -56,12 +56,22 @@ RfTx_Result RfTx_On(uint8_t atten_qdb)
     return turn_on(clamp_atten(atten_qdb));
 }
 
-RfTx_Result RfTx_OnLocate(void)
+static RfTx_Result turn_on_manual_915(uint8_t atten_qdb)
 {
     if (!Lmx2571_IsPowered() || !ScannerHW_PllLocked() || Lmx2571_FrequencyHz() != 915000000u) {
         return RF_TX_ERR_NOT_LOCKED;
     }
-    return turn_on(RF_TX_LOCATE_ATTEN_QDB);
+    return turn_on(atten_qdb);
+}
+
+RfTx_Result RfTx_OnLocate(void)
+{
+    return turn_on_manual_915(RF_TX_LOCATE_ATTEN_QDB);
+}
+
+RfTx_Result RfTx_OnDevReadId(void)
+{
+    return turn_on_manual_915(RF_TX_DEV_READ_ID_ATTEN_QDB);
 }
 
 RfTx_Result RfTx_SetAtten(uint8_t atten_qdb)

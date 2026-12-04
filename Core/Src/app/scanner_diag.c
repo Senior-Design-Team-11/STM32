@@ -344,6 +344,15 @@ bool Bench_TakeNavigation(bool on_home, bool in_dev)
     if (!in_dev && cmd) scanner_diag.request=0;
     return false;
 }
+static RfTx_Result start_carrier(unsigned choice, bool search)
+{
+    if (choice==PILOT && search) return RfTx_OnLocate();
+    if (choice==ID && !search && channels[channel]==915000000u) return RfTx_OnDevReadId();
+    if (choice==PILOT) return RfTx_On(PILOT_ATTEN_QDB);
+    if (choice==TX_POWER) return RfTx_On(power_attenuation[0]);
+    return RfTx_On(80);
+}
+
 static void action(unsigned choice, bool defer_capture)
 {
     stop("RF OFF");
@@ -382,13 +391,9 @@ static void action(unsigned choice, bool defer_capture)
     if (!needs_adc(choice) && choice!=HARVEST && choice!=AM && choice!=TX_POWER) return;
     bool receiver_only = choice==IQ ||
                          (!defer_capture && external_source && (choice==ID || choice==PILOT));
-    uint8_t atten_qdb = 80;
-    if (choice==PILOT) atten_qdb=PILOT_ATTEN_QDB;
-    if (choice==TX_POWER) atten_qdb=power_attenuation[0];
-    bool search_locate=defer_capture && choice==PILOT;
     if (Lmx2571_PowerUp(channels[channel])!=HAL_OK ||
         (needs_adc(choice) && Ad7380_Init()!=HAL_OK) ||
-        (!receiver_only && (search_locate ? RfTx_OnLocate() : RfTx_On(atten_qdb))!=RF_TX_OK)) {
+        (!receiver_only && start_carrier(choice,defer_capture)!=RF_TX_OK)) {
         stop("PLL / ADC / TX START FAILED"); ++scanner_diag.errors; return;
     }
     mode=choice;
