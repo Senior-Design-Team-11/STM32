@@ -1,0 +1,35 @@
+{
+  "distance_inches": 17,
+  "tx_attenuation_db": 17,
+  "carrier_mhz": 915,
+  "mode": "DEV PILOT",
+  "trials": [
+    {
+      "log": "20261204-014627-restart2-approach-17in-trial1.jsonl",
+      "median_dbfs": -98.7,
+      "locked": 0,
+      "reads": 36
+    },
+    {
+      "log": "20261204-014640-restart2-approach-17in-trial2.jsonl",
+      "median_dbfs": -98.2,
+      "locked": 0,
+      "reads": 36
+    },
+    {
+      "log": "20261204-014654-restart2-approach-17in-trial3.jsonl",
+      "median_dbfs": -98.5,
+      "locked": 0,
+      "reads": 34
+    }
+  ],
+  "median_dbfs": -98.3,
+  "median_snr_db": 2.4,
+  "locked": 0,
+  "reads": 106,
+  "sweep": "restart2",
+  "change_from_previous_db": -8.6,
+  "weaker_when_closer": true,
+  "majority_lock_in_at_least_two_trials": false,
+  "include_in_distance_fit": false
+}
