@@ -18,7 +18,7 @@ The packaged tag images use [Tag commit fb1bc70](https://github.com/Senior-Desig
 |---|---:|---:|
 | Linked RAM, including fixed-address gaps and minimum heap/stack reservation | 309,984 B | 266,752 B |
 | Remaining above the linker reservation (320 KiB total) | 17,696 B | 60,928 B |
-| Flash | 93,572 B | 92,156 B |
+| Flash | 93,572 B | 92,188 B |
 
 RF capture, legacy localization and streaming reuse one 20,000-byte sample buffer. The linker places that buffer and short-window workspaces in SRAM1 between the fixed SWD capture and mailbox addresses. The linked margin is a memory budget; runtime stack high-water still needs a board measurement. Each named tag binary grew from 2,336 to 2,344 bytes.
 
@@ -34,7 +34,7 @@ Tap DEV on Home. CW enables a steady carrier. AM sends repeated bursts using the
 
 I/Q enables the receiver LO and ADC with the PA off. It displays simultaneous signed baseband traces, individual means and peak-to-peak counts over 3.072 ms. The traces share one vertical scale and are centered individually for visibility. RX: CW / EXT selects the illumination source for the developer ID and pilot receivers. EXT leaves the PA off for a conducted external input. Search uses scanner CW. READ ID shows a CRC-valid 16-bit number, its name from the editable library when present, and the frame count. PILOT SNR reports pilot frequency and tone-to-noise ratio. IMU ARROW latches the current heading with RF off and redraws a world-fixed arrow as the scanner rotates. BACK / STOP returns to the menu. HOME ends the session.
 
-LOCATE displays an estimated distance in whole centimeters alongside pilot level and change from the initial reference. Each 1.5-second window averages linear pilot power. At least half of the observed windows must confirm the pilot before a number appears. The screen shows `EST -- cm` while acquiring or after losing it. The backscatter model is `distance_cm = 15 * 10^((-76.7 - level_dbfs) / 40)`. The reference is the median equivalent 15 cm level across the four locked stops in the [Kathleen bench sweep](evidence/kathleen-distance-dec04/README.md), using an assumed inverse fourth-power relationship. All tags use this initial calibration. Reflections and tag orientation can reverse the ordering by distance. The actual 45 cm stop gives an estimate of about 21 cm with this model.
+LOCATE displays an estimated distance in whole centimeters alongside pilot level and change from the initial reference. Each 1.5-second window averages linear pilot power. At least half of the observed windows must confirm the pilot before a number appears. The screen shows `EST -- cm` while acquiring or after losing it. Scanner CW illumination in LOCATE and DEV PILOT uses 17 dB commanded TX attenuation. The distance calculation subtracts the nominal 3 dB power increase from the measured pilot level to compare with the original 20 dB attenuation calibration. The dBFS readout still shows the measured level. At the calibration power the backscatter model is `distance_cm = 15 * 10^((-76.7 - level_dbfs) / 40)`. The reference is the median equivalent 15 cm level across the four locked stops in the [Kathleen bench sweep](evidence/kathleen-distance-dec04/README.md), using an assumed inverse fourth-power relationship. All tags use this initial calibration. Reflections and tag orientation can reverse the ordering by distance. The actual 45 cm stop gives an estimate of about 21 cm with this model.
 
 ## First board run
 

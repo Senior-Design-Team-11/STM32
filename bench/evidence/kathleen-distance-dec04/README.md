@@ -28,3 +28,7 @@ With Kathleen blinking at a measured 26 inches (66.04 cm), LOCATE used 915 MHz s
 Both runs completed with zero reported missed DMA halves and zero new DMA faults. These levels include background picked up by the strongest-bin search. Neither placement sustained sufficient lock for a numerical distance. Keep the runs as evidence of detection availability at 66.04 cm and exclude their levels from the distance fit. The samples are debugger status reads; displayed power averages refresh every 1.5 seconds.
 
 [26-inch plot](26in-comparison.png) · [Summary](26in-summary.json) · [Original run](26in-original.jsonl) · [Repositioned run](26in-repositioned.jsonl)
+
+## Pilot illumination power check
+
+The scanner now commands 17 dB attenuation for LOCATE and developer PILOT with scanner CW. At 915 MHz the driver's stored setting after its successful attenuator write was 68 quarter-dB units. The on-board forward detector gave median readings of 940 counts before and 942 counts after at the 20 dB reference, and 1003 counts during the 17 dB pilot run. Relative to the mean of the two reference medians, the firmware's typical detector slope gives about +2.6 dB. The pilot had zero confirmed locks in 32 sampled reads. Both PA enables were verified low after stopping. [SWD log](pilot-plus3.jsonl)

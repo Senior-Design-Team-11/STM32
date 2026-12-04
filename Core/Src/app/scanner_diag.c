@@ -73,6 +73,7 @@ static uint32_t imu_update_ms;
 static int16_t imu_angle;
 static uint16_t power_reference;
 static unsigned power_step;
+enum { DISTANCE_CAL_ATTEN_QDB = 80, PILOT_ATTEN_QDB = 68 }; /* 20 dB and 17 dB */
 static const uint8_t power_attenuation[] = {PE43711_MAX_QDB, 120, 100, 80, 60}; /* quarter-dB */
 static DevIQTrace trace;
 
@@ -381,9 +382,12 @@ static void action(unsigned choice, bool defer_capture)
     if (!needs_adc(choice) && choice!=HARVEST && choice!=AM && choice!=TX_POWER) return;
     bool receiver_only = choice==IQ ||
                          (!defer_capture && external_source && (choice==ID || choice==PILOT));
+    uint8_t atten_qdb = 80;
+    if (choice==PILOT) atten_qdb=PILOT_ATTEN_QDB;
+    if (choice==TX_POWER) atten_qdb=power_attenuation[0];
     if (Lmx2571_PowerUp(channels[channel])!=HAL_OK ||
         (needs_adc(choice) && Ad7380_Init()!=HAL_OK) ||
-        (!receiver_only && RfTx_On(choice==TX_POWER ? power_attenuation[0] : 80)!=RF_TX_OK)) {
+        (!receiver_only && RfTx_On(atten_qdb)!=RF_TX_OK)) {
         stop("PLL / ADC / TX START FAILED"); ++scanner_diag.errors; return;
     }
     mode=choice;
@@ -641,10 +645,10 @@ TargetStatus Target_Poll(void)
             status.level_ready=true;
             status.level_dbfs=(int)lroundf(level_dbfs);
             bool qualified=confirmed_windows*2>=power_count;
-            /* The Dec 4 locked measurements give a median equivalent level of
-             * -76.7 dBFS at 15 cm assuming fourth-power backscatter loss. */
+            /* Refer the pilot power to the TX setting used in the Dec 4 sweep. */
+            float calibration_level_dbfs=level_dbfs-(DISTANCE_CAL_ATTEN_QDB-PILOT_ATTEN_QDB)/4.0f;
             status.estimated_cm=qualified
-                ? (int)fmaxf(1,roundf(15.0f*powf(10.0f,(-76.7f-level_dbfs)/40.0f))) : 0;
+                ? (int)fmaxf(1,roundf(15.0f*powf(10.0f,(-76.7f-calibration_level_dbfs)/40.0f))) : 0;
             if (!status.reference_ready && qualified) {
                 status.reference_dbfs=status.level_dbfs;
                 status.reference_ready=true;
