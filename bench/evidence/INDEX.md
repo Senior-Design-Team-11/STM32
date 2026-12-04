@@ -1,5 +1,7 @@
 # TIDR evidence register
 
+The [December 4 Kathleen receiver measurements](kathleen-rx-dec04/README.md) add ten CRC-valid reads of ID 2026 for 1.3 and paired pilot-on and quiet I/Q spectra at 915 MHz for 2.4 and the single-frequency portion of 2.2.
+
 The [December 3 conducted bench record](conducted-vna-dec03/README.md) adds scanner DMA, stationary IMU, on-board ID replay and PA-off synthesizer leakage measurements. Absolute PA power and physical ranging remain open.
 
 December 2 bench evidence for each preliminary signature-sheet row. The two 4.15 entries are separate. Staff signoff is pending. Raw captures, logs and the original host results are retained in the adjacent folders.

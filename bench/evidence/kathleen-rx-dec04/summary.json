@@ -1,0 +1,200 @@
+{
+  "id-cw-A": {
+    "samples": 73,
+    "seconds": 18.17,
+    "snr_q25_median_q75_db": [
+      1.5,
+      3.0,
+      4.6
+    ],
+    "range_db": [
+      -4.1,
+      8.1
+    ],
+    "locked_snapshots": 0,
+    "common_hz": 2250,
+    "new_frames": 0,
+    "id": 0,
+    "max_bits": 0,
+    "missed_halves": 0,
+    "new_dma_faults": 0,
+    "snapshot_combined_peak_hz": 2065,
+    "snapshot_iq_peak_counts": [
+      0.442,
+      0.308
+    ],
+    "snapshot_mean_counts": [
+      11.75,
+      0.05
+    ],
+    "snapshot_pp_counts": [
+      43.0,
+      13.0
+    ]
+  },
+  "pilot-cw-A": {
+    "samples": 47,
+    "seconds": 12.42,
+    "snr_q25_median_q75_db": [
+      1.5,
+      2.6,
+      4.95
+    ],
+    "range_db": [
+      -2.4,
+      11.2
+    ],
+    "locked_snapshots": 0,
+    "common_hz": 2100,
+    "new_frames": 0,
+    "id": 0,
+    "max_bits": 0,
+    "missed_halves": 0,
+    "new_dma_faults": 0,
+    "snapshot_combined_peak_hz": 2065,
+    "snapshot_iq_peak_counts": [
+      0.243,
+      0.381
+    ],
+    "snapshot_mean_counts": [
+      5.55,
+      0.51
+    ],
+    "snapshot_pp_counts": [
+      26.0,
+      14.0
+    ]
+  },
+  "quiet-cw-A": {
+    "samples": 48,
+    "seconds": 12.19,
+    "snr_q25_median_q75_db": [
+      0.68,
+      2.5,
+      4.47
+    ],
+    "range_db": [
+      -4.4,
+      8.6
+    ],
+    "locked_snapshots": 0,
+    "common_hz": 2250,
+    "new_frames": 0,
+    "id": 0,
+    "max_bits": 0,
+    "missed_halves": 0,
+    "new_dma_faults": 0,
+    "snapshot_combined_peak_hz": 1953,
+    "snapshot_iq_peak_counts": [
+      0.52,
+      0.125
+    ],
+    "snapshot_mean_counts": [
+      0.67,
+      0.31
+    ],
+    "snapshot_pp_counts": [
+      33.0,
+      15.0
+    ]
+  },
+  "id-cw-B": {
+    "samples": 79,
+    "seconds": 18.19,
+    "snr_q25_median_q75_db": [
+      2.4,
+      5.1,
+      14.65
+    ],
+    "range_db": [
+      -1.7,
+      25.6
+    ],
+    "locked_snapshots": 0,
+    "common_hz": 2100,
+    "new_frames": 10,
+    "id": 2026,
+    "max_bits": 30,
+    "missed_halves": 0,
+    "new_dma_faults": 0,
+    "snapshot_combined_peak_hz": 2065,
+    "snapshot_iq_peak_counts": [
+      0.371,
+      0.182
+    ],
+    "snapshot_mean_counts": [
+      57.55,
+      2.12
+    ],
+    "snapshot_pp_counts": [
+      102.0,
+      16.0
+    ]
+  },
+  "pilot-cw-B": {
+    "samples": 48,
+    "seconds": 12.16,
+    "snr_q25_median_q75_db": [
+      21.38,
+      22.4,
+      23.92
+    ],
+    "range_db": [
+      19.8,
+      30.0
+    ],
+    "locked_snapshots": 48,
+    "common_hz": 2100,
+    "new_frames": 0,
+    "id": 0,
+    "max_bits": 0,
+    "missed_halves": 0,
+    "new_dma_faults": 0,
+    "snapshot_combined_peak_hz": 2085,
+    "snapshot_iq_peak_counts": [
+      0.337,
+      5.992
+    ],
+    "snapshot_mean_counts": [
+      -1.45,
+      0.78
+    ],
+    "snapshot_pp_counts": [
+      37.0,
+      24.0
+    ]
+  },
+  "quiet-cw-B": {
+    "samples": 51,
+    "seconds": 12.15,
+    "snr_q25_median_q75_db": [
+      0.45,
+      2.3,
+      4.1
+    ],
+    "range_db": [
+      -4.6,
+      7.0
+    ],
+    "locked_snapshots": 0,
+    "common_hz": 2250,
+    "new_frames": 0,
+    "id": 0,
+    "max_bits": 0,
+    "missed_halves": 0,
+    "new_dma_faults": 0,
+    "snapshot_combined_peak_hz": 2085,
+    "snapshot_iq_peak_counts": [
+      0.128,
+      0.285
+    ],
+    "snapshot_mean_counts": [
+      5.93,
+      0.64
+    ],
+    "snapshot_pp_counts": [
+      37.0,
+      13.0
+    ]
+  }
+}
