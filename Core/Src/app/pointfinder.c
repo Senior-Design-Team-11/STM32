@@ -2,7 +2,6 @@
 #include "bno055.h"
 #include "locate.h"
 #include "scanner.h"
-#include "scanner_diag.h"
 #include <math.h>
 #include <stdio.h>
 
@@ -60,8 +59,6 @@ HAL_StatusTypeDef PointFinder_Init(void)
 
 void PointFinder_Update(void)
 {
-    float bearing=Target_Bearing();
-    if (!Scanner_TargetActive() || bearing<0) { lastArrow=-1; return; }
     if (!imuReady)
     {
         return;
@@ -97,7 +94,7 @@ void PointFinder_Update(void)
 
     //old logic was calculating the arrow angle but skipping any change that was under 2 degrees (originally this was added because I was afraid it would be too sensitive)
     
-    float target = Wrap360(bearing - euler.heading);
+    float target = Wrap360(POINTFINDER_TEST_BEARING - euler.heading);
 
     if (lastArrow < 0)
     {
@@ -128,5 +125,9 @@ void PointFinder_Update(void)
 
     lastArrow = arrow;
 
-    Scanner_SetFindingInfo(arrow, 0, 0);
+    /*
+     * Distance and signal are placeholders until the
+     * locating hardware is added.
+     */
+    Scanner_SetFindingInfo(arrow, 23, 80);
 }

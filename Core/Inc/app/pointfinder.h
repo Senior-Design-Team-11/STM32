@@ -3,6 +3,15 @@
 
 #include "main.h"
 
+/*
+ * Direction to the item in degrees (0 = north, 90 = east).
+ *
+ * TODO: There is no tag-locating hardware yet, so for testing
+ * the item is always due north. Replace this with the real
+ * bearing once the locating hardware is added.
+ */
+#define POINTFINDER_TEST_BEARING  0.0f
+
 /* How often to read the IMU and move the arrow, in milliseconds */
 #define POINTFINDER_UPDATE_MS     20
 

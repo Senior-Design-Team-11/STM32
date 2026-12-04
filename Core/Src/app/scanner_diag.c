@@ -2,8 +2,6 @@
 #include "ili9341.h"
 #include "scanner_diag.h"
 #include "locate.h"
-#include "loc_track.h"
-#include "bno055.h"
 #include "ad7380.h"
 #include "lmx2571.h"
 #include "rf_tx.h"
@@ -102,19 +100,14 @@ static void buttons(void)
     }
 }
 
-static void init_capture_clock(void)
+void Bench_Enter(void)
 {
+    Locate_Stop();
     __HAL_RCC_TIM5_CLK_ENABLE();
     TIM5->PSC=SCANNER_HW_TIM_CLK_HZ/10000-1;
     TIM5->ARR=0xffffffff;
     TIM5->EGR=TIM_EGR_UG;
     TIM5->CR1=TIM_CR1_CEN;
-}
-
-void Bench_Enter(void)
-{
-    Locate_Stop();
-    init_capture_clock();
     stop("READY");
     spectrum_init();
     memset(previous, 0, sizeof previous);
@@ -285,115 +278,3 @@ void Bench_Update(void)
     ++scanner_diag.heartbeat;
 }
 
-
-/* Normal scanner search shares the validated receiver, attenuator and ADC buffers. */
-static uint16_t target_id;
-static loc_track_t target_track;
-static TargetStatus status;
-static bool ever_seen, id_matched;
-static uint32_t last_signal, last_match, power_since, power_count;
-static float power_sum;
-
-/* TIM6 paces both AM edges and the unmodulated gaps. Rising-edge counts
- * carry 8/16 ms symbols; the tag accepts only a full ID and CRC. */
-static bool send_address(uint16_t id)
-{
-    uint32_t word=((uint32_t)id<<16) | id_crc(id);
-    uint32_t saved=TIM6->DIER;
-    TIM6->DIER &= ~TIM_DIER_UIE;
-    bool ok=ScannerHW_ChipTimerStart(20000)==HAL_OK;
-    uint32_t start=clock10();
-    for (unsigned symbol=0; ok && symbol<33; ++symbol) {
-        unsigned mark=symbol==0 ? 640 : (word & 0x80000000u) ? 320 : 160;
-        if (symbol) word<<=1;
-        for (unsigned edge=0; ok && edge<mark+160; ++edge) {
-            while (!(TIM6->SR & TIM_SR_UIF) && clock10()-start<10000u) {}
-            TIM6->SR=~TIM_SR_UIF;
-            ok=clock10()-start<10000u && !RfTx_Poll();
-            if (ok && edge<=mark)
-                ok=RfTx_SetAtten(edge<mark && (edge&1u) ? PE43711_MAX_QDB : RF_TX_MIN_ATTEN_QDB)==RF_TX_OK;
-            if (TIM6->SR & TIM_SR_UIF) ok=false;
-        }
-    }
-    ScannerHW_ChipTimerStop();
-    TIM6->SR=0;
-    TIM6->DIER=saved;
-    return ok && RfTx_SetAtten(80)==RF_TX_OK;
-}
-
-bool Target_Start(uint16_t id, bool locate)
-{
-    Locate_Stop();
-    init_capture_clock();
-    spectrum_init();
-    channel=0;
-    action(locate ? PILOT : ID);
-    target_id=id;
-    status=(TargetStatus){.bearing=-1};
-    ever_seen=id_matched=false;
-    loc_cfg_t cfg;
-    loc_default_cfg(&cfg);
-    loc_init(&target_track,&cfg);
-    power_sum=0;
-    power_count=0;
-    power_since=clock10();
-    status.running=mode!=OFF;
-    if (status.running && !locate && !send_address(id)) Target_Stop();
-    return status.running;
-}
-
-void Target_Stop(void)
-{
-    Bench_Leave();
-    status.running=false;
-    status.bearing=-1;
-}
-
-float Target_Bearing(void) { return status.running ? status.bearing : -1; }
-
-TargetStatus Target_Poll(void)
-{
-    if (!status.running) return status;
-    if (!mode || RfTx_Poll() || clock10()-started>=600000u) {
-        Target_Stop();
-        return status;
-    }
-    uint32_t late=Ad7380_Capture(iq,PAIRS,RATE);
-    Pilot p=measure(iq);
-    uint32_t now=clock10();
-    uint32_t ms=(now-started)/10u;
-    bool present=!late && p.symbol==0 && p.snr>=15;
-    if (mode==ID) {
-        uint32_t frames=reader.frames;
-        id_sample(&reader,late ? -1 : p.symbol,ms);
-        if (reader.frames!=frames) {
-            id_matched=reader.id==target_id;
-            if (id_matched) last_match=now;
-        }
-        if (id_matched && reader.frames==frames && now-last_signal>=15000u) id_matched=false;
-        if (!late && p.symbol>=0) last_signal=now;
-        status.detected=id_matched && now-last_match<230000u && now-last_signal<15000u;
-    } else {
-        if (!late) { power_sum+=p.pilot_power; ++power_count; }
-        if (now-power_since>=15000u) {
-            /* Hann coherent gain and eight-sample sum convert to ADC full scale. */
-            float norm=2.0f*(N-1)*32768.0f;
-            status.level_ready=power_count!=0;
-            if (power_count) status.level_dbfs=(int)lroundf(10*log10f(fmaxf(power_sum/power_count/(norm*norm),1e-16f)));
-            power_sum=0; power_count=0; power_since=now;
-        }
-        if (present) {
-            last_signal=now;
-            BNO055_Euler heading;
-            if (BNO055_GetEuler(&heading)==HAL_OK && isfinite(heading.heading))
-                loc_add_strength(&target_track,ms,heading.heading,sqrtf(p.pilot_power),powf(10,p.snr/10));
-        }
-        status.detected=present || (ever_seen && now-last_signal<15000u);
-        loc_estimate_t est;
-        loc_estimate(&target_track,ms,&est);
-        status.bearing=status.detected && est.bearing_valid ? est.bearing_deg : -1;
-    }
-    ever_seen |= status.detected;
-    status.lost=ever_seen && !status.detected;
-    return status;
-}

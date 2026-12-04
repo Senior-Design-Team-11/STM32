@@ -308,8 +308,7 @@ void RfTest_Poll(void)
 {
     cache_invalidate();
 
-    const bool target = Scanner_TargetActive();
-    const bool dev = Scanner_InDeveloperMenu() || target;
+    const bool dev = Scanner_InDeveloperMenu();
     if (!dev && RfTx_Poll()) {
         g_rftest.state |= RFTEST_ST_TX_TIMED_OUT;
     }
@@ -320,7 +319,7 @@ void RfTest_Poll(void)
         if (!dev) {
             g_rftest.result = run(cmd, arg);
         } else if (cmd == RFTEST_CMD_ALL_OFF || cmd == RFTEST_CMD_TX_OFF || cmd == RFTEST_CMD_PLL_OFF) {
-            if (target) Target_Stop(); else Bench_Stop();
+            Bench_Stop();
             g_rftest.result = RFTEST_OK;
         } else {
             g_rftest.result = RFTEST_ERR_DEV_ACTIVE;
