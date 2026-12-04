@@ -1,0 +1,52 @@
+[
+  {
+    "mark": "15cm-out",
+    "level_dbfs": -76.0,
+    "method": "median of LOCATE averages",
+    "snr_db": 24.3,
+    "locked": 20,
+    "samples": 20,
+    "missed": 0,
+    "dma_fault_delta": 0
+  },
+  {
+    "mark": "30cm-out",
+    "level_dbfs": -94.9,
+    "method": "sampled linear power mean",
+    "snr_db": 2.9,
+    "locked": 0,
+    "samples": 33,
+    "missed": 0,
+    "dma_fault_delta": 0
+  },
+  {
+    "mark": "45cm",
+    "level_dbfs": -82.4,
+    "method": "sampled linear power mean",
+    "snr_db": 17.3,
+    "locked": 30,
+    "samples": 33,
+    "missed": 0,
+    "dma_fault_delta": 0
+  },
+  {
+    "mark": "30cm-back",
+    "level_dbfs": -89.4,
+    "method": "sampled linear power mean",
+    "snr_db": 10.7,
+    "locked": 26,
+    "samples": 32,
+    "missed": 0,
+    "dma_fault_delta": 0
+  },
+  {
+    "mark": "15cm-back",
+    "level_dbfs": -87.7,
+    "method": "sampled linear power mean",
+    "snr_db": 12.5,
+    "locked": 34,
+    "samples": 34,
+    "missed": 0,
+    "dma_fault_delta": 0
+  }
+]

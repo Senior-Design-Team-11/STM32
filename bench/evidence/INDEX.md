@@ -1,5 +1,7 @@
 # TIDR evidence register
 
+The [Kathleen distance sweep](kathleen-distance-dec04/README.md) records pilot strength and lock at 15, 30 and 45 cm on a fixed bench setup.
+
 The [December 4 Kathleen receiver measurements](kathleen-rx-dec04/README.md) add ten CRC-valid reads of ID 2026 for 1.3 and paired pilot-on and quiet I/Q spectra at 915 MHz for 2.4 and the single-frequency portion of 2.2.
 
 The [December 3 conducted bench record](conducted-vna-dec03/README.md) adds scanner DMA, stationary IMU, on-board ID replay and PA-off synthesizer leakage measurements. Absolute PA power and physical ranging remain open.
