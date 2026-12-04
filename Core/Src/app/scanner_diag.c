@@ -18,10 +18,11 @@
 #include <stdio.h>
 #include <string.h>
 
-enum { OFF, PILOT, ID, AM, HARVEST, CHANNEL, STOP, SELECT_RATE, SELECT_DEPTH, HOME, OPEN_DEV, IQ, IMU, TX_POWER };
+enum { OFF, PILOT, ID, AM, HARVEST, CHANNEL, STOP, SELECT_RATE, SELECT_DEPTH, HOME, OPEN_DEV, IQ, IMU, TX_POWER, SELECT_SOURCE };
 static const uint32_t channels[] = {915000000, 927250000, 902750000};
 static const unsigned rates[] = {1000, 10000, 20000, 50000};
 static unsigned rate_index = 1;
+static bool external_source;
 /* Quarter dB. Keep the high level fixed during a depth sweep. */
 static const uint8_t depths[] = {0, 12, 24, 48, PE43711_MAX_QDB-RF_TX_MIN_ATTEN_QDB};
 static unsigned depth_index = sizeof depths / sizeof depths[0] - 1;
@@ -30,7 +31,7 @@ static const DevButton menu[] = {
     {HARVEST, "CW"}, {AM, "AM"}, {TX_POWER, "TX POWER"},
     {IQ, "I/Q"}, {IMU, "IMU ARROW"}, {ID, "READ ID"},
     {PILOT, "PILOT SNR"}, {CHANNEL, "CHANNEL"}, {STOP, "STOP RF"},
-    {SELECT_RATE, "RATE"}, {SELECT_DEPTH, "DEPTH"}
+    {SELECT_RATE, "RATE"}, {SELECT_DEPTH, "DEPTH"}, {SELECT_SOURCE, "RX SOURCE"}
 };
 static const char *const modes[] = {
     [OFF]="RF OFF", [PILOT]="PILOT SNR", [ID]="ID UPLINK", [AM]="AM DOWNLINK",
@@ -72,7 +73,7 @@ static uint32_t imu_update_ms;
 static int16_t imu_angle;
 static uint16_t power_reference;
 static unsigned power_step;
-static const uint8_t power_attenuation[] = {80, 100, 120, 60}; /* quarter-dB */
+static const uint8_t power_attenuation[] = {PE43711_MAX_QDB, 120, 100, 80, 60}; /* quarter-dB */
 static DevIQTrace trace;
 
 static Pilot pilot;
@@ -237,7 +238,8 @@ static void paint(void)
     } else snprintf(s,sizeof s,"%s",message);
     line(1,s);
     if (mode==TX_POWER)
-        snprintf(s,sizeof s,"ATTEN %u dB   REF AT 20 dB ATTEN",power_attenuation[power_step]/4);
+        snprintf(s,sizeof s,"ATTEN %u.%02u dB   REF 31.75 dB",power_attenuation[power_step]/4,
+                 (power_attenuation[power_step]%4)*25);
     else if (mode==IQ && iq_ready)
         snprintf(s,sizeof s,"Q mean %d   peak-peak %u ADC counts", trace.mean[1],trace.span[1]);
     else if (mode==IMU && imu_ready)
@@ -256,9 +258,9 @@ static void paint(void)
     line(2,s);
     uint32_t elapsed=(clock10()-started)/10000;
     if (mode==IMU) snprintf(s,sizeof s,"RF OFF");
-    else snprintf(s,sizeof s,"%lu.%02lu MHz  PLL %s  %lus LEFT",
+    else snprintf(s,sizeof s,"%lu.%02lu MHz  PLL %s  PA %s  %lus LEFT",
                   (unsigned long)(channels[channel]/1000000), (unsigned long)((channels[channel]/10000)%100),
-                  scanner_diag.lock?"LOCK":"OFF",(unsigned long)(mode && elapsed<60?60-elapsed:0));
+                  scanner_diag.lock?"LOCK":"OFF",RfTx_IsOn()?"ON":"OFF",(unsigned long)(mode && elapsed<60?60-elapsed:0));
     line(3,s);
 }
 
@@ -271,6 +273,8 @@ static void buttons(void)
             snprintf(label,sizeof label,"DEPTH %u.%02u",depths[depth_index]/4u,depths[depth_index]%4u*25u);
         else if (command==SELECT_RATE)
             snprintf(label,sizeof label,"RATE %u kHz",rates[rate_index]/1000u);
+        else if (command==SELECT_SOURCE)
+            snprintf(label,sizeof label,"RX: %s",external_source ? "EXT" : "CW");
         else snprintf(label,sizeof label,"%s",menu[i].label);
         UI_Button button={2+(int)(i%3)*106,89+(int)(i/3)*37,102,33,label,
                           command==STOP ? ILI9341_RED : ILI9341_NAVY};
@@ -357,6 +361,12 @@ static void action(unsigned choice, bool defer_capture)
         buttons();
         return;
     }
+    if (choice==SELECT_SOURCE) {
+        external_source=!external_source;
+        message=external_source ? "ID/PILOT: EXTERNAL ILLUMINATION" : "ID/PILOT: SCANNER CW";
+        buttons();
+        return;
+    }
     if (choice==IMU) {
         BNO055_Euler euler;
         imu_ready=BNO055_GetEuler(&euler)==HAL_OK && isfinite(euler.heading);
@@ -369,9 +379,11 @@ static void action(unsigned choice, bool defer_capture)
         return;
     }
     if (!needs_adc(choice) && choice!=HARVEST && choice!=AM && choice!=TX_POWER) return;
+    bool receiver_only = choice==IQ ||
+                         (!defer_capture && external_source && (choice==ID || choice==PILOT));
     if (Lmx2571_PowerUp(channels[channel])!=HAL_OK ||
         (needs_adc(choice) && Ad7380_Init()!=HAL_OK) ||
-        RfTx_On(80)!=RF_TX_OK) {
+        (!receiver_only && RfTx_On(choice==TX_POWER ? power_attenuation[0] : 80)!=RF_TX_OK)) {
         stop("PLL / ADC / TX START FAILED"); ++scanner_diag.errors; return;
     }
     mode=choice;
@@ -394,7 +406,9 @@ static void action(unsigned choice, bool defer_capture)
     scanner_diag.pairs=0;
     scanner_diag.frames=0;
     scanner_diag.id=0;
-    message=choice==AM?"250 MS AM EVERY SECOND":"CARRIER ON  20 dB ATTENUATION";
+    if (receiver_only) message="RX ONLY - PA OFF";
+    else if (choice==AM) message="250 MS AM EVERY SECOND";
+    else message="CARRIER ON";
     if (!defer_capture && needs_adc(choice) && !start_stream()) {
         stop("ADC STREAM START FAILED"); ++scanner_diag.errors; return;
     }
@@ -481,7 +495,7 @@ void Bench_Update(void)
         painted=clock10()-5000;
     }
     uint32_t now=clock10();
-    if (mode && mode!=IMU && (RfTx_Poll() || now-started>=600000u)) stop("LOCK LOST OR TIMER ENDED");
+    if (mode && mode!=IMU && (!ScannerHW_PllLocked() || RfTx_Poll() || now-started>=600000u)) stop("LOCK LOST OR TIMER ENDED");
     if ((mode==AM) && now-last_burst>=10000) {
         last_burst=now;
         if (burst()) ++scanner_diag.am_bursts;

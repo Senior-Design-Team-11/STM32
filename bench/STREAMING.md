@@ -18,7 +18,7 @@ The packaged tag images use [Tag commit fb1bc70](https://github.com/Senior-Desig
 |---|---:|---:|
 | Linked RAM, including fixed-address gaps and minimum heap/stack reservation | 309,984 B | 266,728 B |
 | Remaining above the linker reservation (320 KiB total) | 17,696 B | 60,952 B |
-| Flash | 93,572 B | 91,672 B |
+| Flash | 93,572 B | 91,976 B |
 
 RF capture, legacy localization and streaming reuse one 20,000-byte sample buffer. The linker places that buffer and short-window workspaces in SRAM1 between the fixed SWD capture and mailbox addresses. The linked margin is a memory budget; runtime stack high-water still needs a board measurement. Each named tag binary grew from 2,336 to 2,344 bytes.
 
@@ -30,9 +30,9 @@ Replaying the four saved returned-tag records at 915 MHz and 20 dB attenuation y
 
 ## Developer screen
 
-Tap DEV on Home. CW enables a steady carrier. AM sends repeated bursts using the selected rate and depth. TX POWER starts at 20 dB commanded attenuation and saves its first forward-detector reading as the reference. STEP ATTEN cycles 25, 30, 15 and 20 dB. The screen estimates relative output change from the detector voltage. The LT5538 typical slope used here is 19 mV/dB at 880 MHz. Absolute output calibration at the assembled scanner SMA remains open. [LT5538 data sheet](https://www.analog.com/media/en/technical-documentation/data-sheets/5538f.pdf)
+Tap DEV on Home. CW enables a steady carrier. AM sends repeated bursts using the selected rate and depth. TX POWER starts at the maximum 31.75 dB commanded attenuation and saves its first forward-detector reading as the reference. STEP ATTEN cycles 30, 25, 20, 15 and 31.75 dB. The screen estimates relative output change from the detector voltage. The LT5538 typical slope used here is 19 mV/dB at 880 MHz. Absolute output calibration at the assembled scanner SMA remains open. [LT5538 data sheet](https://www.analog.com/media/en/technical-documentation/data-sheets/5538f.pdf)
 
-I/Q displays simultaneous signed baseband traces, individual means and peak-to-peak counts over 3.072 ms. The traces share one vertical scale and are centered individually for visibility. READ ID shows a CRC-valid 16-bit number, its name from the editable library when present, and the frame count. PILOT SNR reports pilot frequency and tone-to-noise ratio. IMU ARROW latches the current heading with RF off and redraws a world-fixed arrow as the scanner rotates. BACK / STOP returns to the menu. HOME ends the session.
+I/Q enables the receiver LO and ADC with the PA off. It displays simultaneous signed baseband traces, individual means and peak-to-peak counts over 3.072 ms. The traces share one vertical scale and are centered individually for visibility. RX: CW / EXT selects the illumination source for the developer ID and pilot receivers. EXT leaves the PA off for a conducted external input. Search uses scanner CW. READ ID shows a CRC-valid 16-bit number, its name from the editable library when present, and the frame count. PILOT SNR reports pilot frequency and tone-to-noise ratio. IMU ARROW latches the current heading with RF off and redraws a world-fixed arrow as the scanner rotates. BACK / STOP returns to the menu. HOME ends the session.
 
 LOCATE averages pilot power over 1.5 s. The first window with a majority of confirmed pilot readings establishes a reference. Subsequent windows display the level in dBFS and the change in dB from that reference while the pilot is present. Distance in metres needs known-distance calibration and a repeatability test. A single amplitude reading or a fixed IMU arrow does not establish a tag bearing.
 
@@ -41,4 +41,4 @@ LOCATE averages pilot power over 1.5 s. The first window with a majority of conf
 1. With the experimental scanner and a previous tag, select the matching ID and confirm TAG DETECTED. Use LOCATE with the tag in pilot mode for the weak-signal comparison.
 2. Put a Manchester tag in solid-LED mode. In DEV → READ ID, confirm that the displayed ID matches, CRC OK appears and the frame count advances approximately once every 0.8 s. In Search, select the matching ID and a different ID in successive runs.
 3. With the ST-LINK on the experimental scanner, run `python bench/bench.py scanner monitor --streaming --seconds 60`. Exercise touchscreen updates while receiving. Compare the change in fast_frames and dma_faults, and check missed_halves and max_service_cycles. A half-buffer lasts 1,327,104 cycles at 216 MHz. Aim for zero skipped halves and DMA faults with service time comfortably inside that budget. The JSONL output is written to bench/evidence. With the prior scanner, omit --streaming.
-4. Scope PA15 (ADC_CS) and SPI2 SCLK together. Confirm a 3 µs period, about 2.5 µs CS low and two groups of 16 clocks per conversion. Bench timing, over-the-air Manchester sensitivity and acquisition latency remain to be measured.
+4. Scope PA15 (ADC_CS) and SPI2 SCLK together. Confirm a 3 µs period, about 2.5 µs CS low and two groups of 16 clocks per conversion. Receiver processing timing has been measured on the assembled scanner. Scope verification of individual edges and physical tag link sensitivity remain open. [December 3 conducted bench results](evidence/conducted-vna-dec03/README.md)

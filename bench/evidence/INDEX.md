@@ -1,5 +1,7 @@
 # TIDR evidence register
 
+The [December 3 conducted bench record](conducted-vna-dec03/README.md) adds scanner DMA, stationary IMU, on-board ID replay and PA-off synthesizer leakage measurements. Absolute PA power and physical ranging remain open.
+
 December 2 bench evidence for each preliminary signature-sheet row. The two 4.15 entries are separate. Staff signoff is pending. Raw captures, logs and the original host results are retained in the adjacent folders.
 
 [Printable plots for the TA](../ta-checkoff/TA-checkoff.pdf) cover 1.3, 2.1, 2.3, 2.4 and 2.5. The [demo guide](../ta-checkoff/README.md) distinguishes newer firmware features from those captured measurements.

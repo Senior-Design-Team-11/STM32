@@ -1,0 +1,28 @@
+[
+  {
+    "board": "scanner",
+    "uid": [
+      "002A0031",
+      "34335102",
+      "39303536"
+    ],
+    "image": "scanner-diag.bin",
+    "bytes": 91784,
+    "sha256": "8ff9f1ed4c4e419384b6c9d09fb1ab5cd643464c9fc43c7e56809d8abaf9304e",
+    "backup_sha256": "20e94e7882bdf5e9168bf185e51abca3b4fcfb4019330231cfefce98e952b09f",
+    "already_installed": false
+  },
+  {
+    "board": "scanner",
+    "uid": [
+      "002A0031",
+      "34335102",
+      "39303536"
+    ],
+    "image": "scanner-diag.bin",
+    "bytes": 91976,
+    "sha256": "cbfef67dadd5903dcdd58cbba464766e59183efd3109af00f11f82a867013ca1",
+    "backup_sha256": "bf70badac6f64c8227e0919120c73511e1efbd540b4bf310e4214c35dc932c80",
+    "already_installed": false
+  }
+]

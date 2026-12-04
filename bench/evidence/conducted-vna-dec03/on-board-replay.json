@@ -1,0 +1,59 @@
+{
+  "installed_sha256": "cbfef67dadd5903dcdd58cbba464766e59183efd3109af00f11f82a867013ca1",
+  "uid": [
+    "002A0031",
+    "34335102",
+    "39303536"
+  ],
+  "home_after_reset": true,
+  "pa_enable_gpio": false,
+  "pa_bias_gpio": false,
+  "packed_bytes": 91976,
+  "decoder_test": "RAM-only replay of signed synthetic baseband into the production decimator, tone estimator and Manchester reader on the physical STM32F746",
+  "ids": [
+    2026,
+    6769,
+    420,
+    1111
+  ],
+  "frames_each": [
+    2,
+    2,
+    2,
+    2
+  ],
+  "corrupt_2026_accepted": 0,
+  "archived_returned_tag_snr_db": [
+    14.7,
+    15.0,
+    17.4,
+    15.5
+  ],
+  "archived_unpowered_control_snr_db": [
+    -0.4,
+    1.6,
+    3.4,
+    2.8
+  ],
+  "archived_returned_pilot_hz": [
+    2075,
+    2075,
+    2075,
+    2075
+  ],
+  "synthetic_sweep_headings_deg": [
+    0,
+    45,
+    110,
+    235,
+    355
+  ],
+  "synthetic_bearing_estimate_deg": [
+    1.2,
+    46.3,
+    111.2,
+    236.3,
+    356.3
+  ],
+  "stationary_imu_reference_deg": 318.875
+}

@@ -1,0 +1,57 @@
+{
+  "off-repeat-20261203-234949.csv": {
+    "peak_hz": 914992000,
+    "peak_relative_db": -80.81,
+    "median_band_db": -83.75
+  },
+  "pll-915000-100-20261203-234907.csv": {
+    "peak_hz": 914980000,
+    "peak_relative_db": -75.16,
+    "median_band_db": -82.77
+  },
+  "pll-915000-127-20261203-234901.csv": {
+    "peak_hz": 914986000,
+    "peak_relative_db": -78.94,
+    "median_band_db": -82.93
+  },
+  "pll-915000-127-20261203-234942.csv": {
+    "peak_hz": 914978000,
+    "peak_relative_db": -77.89,
+    "median_band_db": -83.06
+  },
+  "pll-915000-60-20261203-234921.csv": {
+    "peak_hz": 914978000,
+    "peak_relative_db": -72.37,
+    "median_band_db": -83.12
+  },
+  "pll-915000-60-20261203-234935.csv": {
+    "peak_hz": 914976000,
+    "peak_relative_db": -72.63,
+    "median_band_db": -82.59
+  },
+  "pll-915000-80-20261203-234914.csv": {
+    "peak_hz": 914976000,
+    "peak_relative_db": -72.7,
+    "median_band_db": -82.73
+  },
+  "pll-915025-60-20261203-234928.csv": {
+    "peak_hz": 915004000,
+    "peak_relative_db": -70.02,
+    "median_band_db": -82.3
+  },
+  "port2-initial-20261203-234534.csv": {
+    "peak_hz": 914980000,
+    "peak_relative_db": -80.97,
+    "median_band_db": -83.98
+  },
+  "rx-lo-only-20261203-234825.csv": {
+    "peak_hz": 914984000,
+    "peak_relative_db": -77.86,
+    "median_band_db": -83.28
+  },
+  "verified-rf-off-20261203-234817.csv": {
+    "peak_hz": 914976000,
+    "peak_relative_db": -80.74,
+    "median_band_db": -84.36
+  }
+}
