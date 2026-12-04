@@ -19,10 +19,11 @@ static uint8_t clamp_atten(uint8_t qdb)
     return qdb;
 }
 
-RfTx_Result RfTx_On(uint8_t atten_qdb)
+/* Entrypoints below select the allowed drive before this common PA sequence. */
+static RfTx_Result turn_on(uint8_t atten_qdb)
 {
     if (s_on) {
-        return RfTx_SetAtten(atten_qdb);
+        return Pe43711_SetQdb(atten_qdb) == HAL_OK ? RF_TX_OK : RF_TX_ERR_BUS;
     }
     if (!Lmx2571_IsPowered() || !ScannerHW_PllLocked()) {
         return RF_TX_ERR_NOT_LOCKED;
@@ -42,12 +43,25 @@ RfTx_Result RfTx_On(uint8_t atten_qdb)
     s_on = true;
     s_on_tick = HAL_GetTick();
 
-    /* 4. Down to the requested level (never below the minimum). */
-    if (Pe43711_SetQdb(clamp_atten(atten_qdb)) != HAL_OK) {
+    /* 4. Apply the selected level after supply and bias have settled. */
+    if (Pe43711_SetQdb(atten_qdb) != HAL_OK) {
         RfTx_Off();
         return RF_TX_ERR_BUS;
     }
     return RF_TX_OK;
+}
+
+RfTx_Result RfTx_On(uint8_t atten_qdb)
+{
+    return turn_on(clamp_atten(atten_qdb));
+}
+
+RfTx_Result RfTx_OnLocate(void)
+{
+    if (!Lmx2571_IsPowered() || !ScannerHW_PllLocked() || Lmx2571_FrequencyHz() != 915000000u) {
+        return RF_TX_ERR_NOT_LOCKED;
+    }
+    return turn_on(RF_TX_LOCATE_ATTEN_QDB);
 }
 
 RfTx_Result RfTx_SetAtten(uint8_t atten_qdb)

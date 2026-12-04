@@ -385,9 +385,10 @@ static void action(unsigned choice, bool defer_capture)
     uint8_t atten_qdb = 80;
     if (choice==PILOT) atten_qdb=PILOT_ATTEN_QDB;
     if (choice==TX_POWER) atten_qdb=power_attenuation[0];
+    bool search_locate=defer_capture && choice==PILOT;
     if (Lmx2571_PowerUp(channels[channel])!=HAL_OK ||
         (needs_adc(choice) && Ad7380_Init()!=HAL_OK) ||
-        (!receiver_only && RfTx_On(atten_qdb)!=RF_TX_OK)) {
+        (!receiver_only && (search_locate ? RfTx_OnLocate() : RfTx_On(atten_qdb))!=RF_TX_OK)) {
         stop("PLL / ADC / TX START FAILED"); ++scanner_diag.errors; return;
     }
     mode=choice;
@@ -646,7 +647,7 @@ TargetStatus Target_Poll(void)
             status.level_dbfs=(int)lroundf(level_dbfs);
             bool qualified=confirmed_windows*2>=power_count;
             /* Refer the pilot power to the TX setting used in the Dec 4 sweep. */
-            float calibration_level_dbfs=level_dbfs-(DISTANCE_CAL_ATTEN_QDB-PILOT_ATTEN_QDB)/4.0f;
+            float calibration_level_dbfs=level_dbfs-(DISTANCE_CAL_ATTEN_QDB-RF_TX_LOCATE_ATTEN_QDB)/4.0f;
             status.estimated_cm=qualified
                 ? (int)fmaxf(1,roundf(15.0f*powf(10.0f,(-76.7f-calibration_level_dbfs)/40.0f))) : 0;
             if (!status.reference_ready && qualified) {

@@ -14,7 +14,8 @@
  *
  * SAFETY LIMITS (until FWD_DET is calibrated against a power meter, the real
  * output power is unknown, so keep it low):
- *   - RF_TX_MIN_ATTEN_QDB: the attenuator never goes below this.
+ *   - General commands use RF_TX_MIN_ATTEN_QDB. Manual Search LOCATE has
+ *     a dedicated fixed drive setting for the 915 MHz range test.
  *   - RF_TX_MAX_ON_MS: the amplifier turns itself off after this long.
  *   - Refuses to turn on unless the PLL is locked; turns off if lock is lost.
  * Fault handlers already force PA_VEN/PA_EN/PLL_CE low (ScannerHW_RfEmergencyOff).
@@ -29,6 +30,8 @@
  * not measured): well below the 30 dBm ceiling. Was 20 dB for the first bring-up;
  * lowered 2026-12-01 for range tests. Lower further only after measuring the output. */
 #define RF_TX_MIN_ATTEN_QDB   60u
+/* Manual LOCATE only. Estimated +27 dBm at the SMA, pending calibration. */
+#define RF_TX_LOCATE_ATTEN_QDB 21u
 
 #define RF_TX_MAX_ON_MS       120000u     /* 2 minutes */
 
@@ -45,6 +48,7 @@ typedef enum {
 
 /* Turn the amplifier on with the attenuator at atten_qdb (clamped to the minimum). */
 RfTx_Result RfTx_On(uint8_t atten_qdb);
+RfTx_Result RfTx_OnLocate(void);
 
 /* Change attenuation while on or off (clamped to the minimum while the amplifier is on). */
 RfTx_Result RfTx_SetAtten(uint8_t atten_qdb);
