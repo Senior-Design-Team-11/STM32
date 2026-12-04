@@ -11,8 +11,10 @@ import tempfile
 import time
 
 here = Path(__file__).resolve().parent
-cli = Path(os.environ["LOCALAPPDATA"])/"stm32cube/bundles/programmer/2.23.0/bin/STM32_Programmer_CLI.exe"
-nm = Path.home()/".platformio/packages/toolchain-gccarmnoneeabi/bin/arm-none-eabi-nm.exe"
+default_cli = Path(os.environ["LOCALAPPDATA"])/"stm32cube/bundles/programmer/2.23.0/bin/STM32_Programmer_CLI.exe"
+default_nm = Path.home()/".platformio/packages/toolchain-gccarmnoneeabi/bin/arm-none-eabi-nm.exe"
+cli = Path(os.environ.get("CTRLF_PROGRAMMER", default_cli))
+nm = Path(os.environ.get("CTRLF_ARM_NM", default_nm))
 targets = {"scanner":(0x449,1048576,0x1ff0f420,0x53444731), "tag":(0x459,65536,0x1fff3e50,0x54444731)}
 def swd(*ops, mode="HOTPLUG"):
     p=subprocess.run([str(cli),"-c","port=SWD","mode="+mode,"freq=1000",*map(str,ops)],capture_output=True,timeout=120)

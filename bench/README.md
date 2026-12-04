@@ -4,6 +4,8 @@ The scanner runs the bench from its touchscreen. The ST-LINK can stay on the ext
 
 The [TA demo guide](ta-checkoff/README.md) covers Search, Edit, ID, LOCATE and the button-controlled demo tags. The [printable measurement packet](ta-checkoff/TA-checkoff.pdf) uses the December 2 bench captures.
 
+For exact SWD commands, firmware versions, and ID broadcast timing, see [Controlling the tag developer firmware](TAG-CONTROLS.md).
+
 ## Scanner touchscreen
 
 Start with both scanner antennas connected as in the previous bench checks. The scanner boots with RF off. Each test starts at the selected channel, with a fresh 60-second wall-clock limit. A new selection ends the old test. STOP RF turns off the PA and PLL. A PLL lock failure also shuts down RF. The display labels FWD in raw detector ADC counts.
