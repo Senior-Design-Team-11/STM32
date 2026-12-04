@@ -1,0 +1,18 @@
+{
+  "instrument": "S-A-A V2",
+  "usb": "COM3",
+  "device_variant": 2,
+  "protocol": 1,
+  "hardware_revision": 2,
+  "firmware": "1.0",
+  "connection": "Scanner TX SMA via direct cable to VNA Port 2 per operator",
+  "scanner_swd": "No debug probe detected",
+  "scanner_tx_state": "Unverified; host issued no scanner RF commands",
+  "samples": 408,
+  "frequency_bins": 51,
+  "median_915_relative_db": -81.0831342857447,
+  "median_band_relative_db": -83.98415503154966,
+  "strongest_bin_hz": 914980000,
+  "units": "10 log10(|rev1|^2 / |fwd0|^2) from uncalibrated VNA USB I/Q, relative to internal VNA reference",
+  "interpretation": "No verified scanner carrier or output power in dBm. Capture is a connection/baseline record."
+}
