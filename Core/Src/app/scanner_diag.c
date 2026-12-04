@@ -609,6 +609,10 @@ TargetStatus Target_Poll(void)
     if (discontinuity) {
         discontinuity=false;
         id_matched=false;
+        status.estimated_cm=0;
+        power_sum=0;
+        power_count=confirmed_windows=0;
+        power_since=clock10();
     }
     Pilot p=pilot;
     uint32_t now=clock10();
@@ -633,9 +637,15 @@ TargetStatus Target_Poll(void)
         if (now-power_since>=15000u) {
             /* Hann coherent gain and eight-sample sum convert to ADC full scale. */
             float norm=2.0f*(N-1)*32768.0f;
-            status.level_ready=power_count!=0;
-            if (power_count) status.level_dbfs=(int)lroundf(10*log10f(fmaxf(power_sum/power_count/(norm*norm),1e-16f)));
-            if (!status.reference_ready && confirmed_windows && confirmed_windows*2>=power_count) {
+            float level_dbfs=10*log10f(fmaxf(power_sum/power_count/(norm*norm),1e-16f));
+            status.level_ready=true;
+            status.level_dbfs=(int)lroundf(level_dbfs);
+            bool qualified=confirmed_windows*2>=power_count;
+            /* The Dec 4 locked measurements give a median equivalent level of
+             * -76.7 dBFS at 15 cm assuming fourth-power backscatter loss. */
+            status.estimated_cm=qualified
+                ? (int)fmaxf(1,roundf(15.0f*powf(10.0f,(-76.7f-level_dbfs)/40.0f))) : 0;
+            if (!status.reference_ready && qualified) {
                 status.reference_dbfs=status.level_dbfs;
                 status.reference_ready=true;
             }
@@ -651,6 +661,7 @@ TargetStatus Target_Poll(void)
             }
         }
         status.detected=present || (ever_seen && now-last_signal<15000u);
+        if (!status.detected) status.estimated_cm=0;
         loc_estimate_t est;
         loc_estimate(&target_track,ms,&est);
         status.bearing=status.detected && est.bearing_valid ? est.bearing_deg : -1;

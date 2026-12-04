@@ -105,7 +105,7 @@ enum { SELECT_ACTION, IDENTIFY_TARGET, LOCATE_TARGET };
 static unsigned findMode;
 static bool counted;
 static TargetStatus reading;
-static char statusLine[40], levelLine[40];
+static char statusLine[40], levelLine[54];
 static const UI_Button btnIdentify={4,139,150,36,"ID",ILI9341_BLUE};
 static const UI_Button btnLocate={166,139,150,36,"LOCATE",ILI9341_BLUE};
 static const UI_Button btnActions={162,196,154,40,"ID / LOCATE",ILI9341_BLUE};
@@ -531,15 +531,16 @@ static void UpdateFindingText(void)
         ILI9341_FillRect(0,119,320,17,ILI9341_BLACK);
         DrawCenteredText(119,msg,ILI9341_WHITE,strlen(msg)>26 ? 1 : 2);
     }
-    char level[40]="";
+    char level[sizeof levelLine]="";
     if (findMode==IDENTIFY_TARGET && reading.running) {
         snprintf(level,sizeof level,"ID FRAME BITS %u/32",(unsigned)reading.id_bits);
     } else if (findMode==LOCATE_TARGET && reading.running) {
-        if (reading.reference_ready && reading.detected)
-            snprintf(level,sizeof level,"%d dBFS   %+d dB FROM START",reading.level_dbfs,
-                     reading.level_dbfs-reading.reference_dbfs);
-        else if (reading.level_ready) snprintf(level,sizeof level,"PILOT RSSI %d dBFS (1.5 s)",reading.level_dbfs);
-        else strcpy(level,"MEASURING PILOT RSSI");
+        if (reading.estimated_cm>0)
+            snprintf(level,sizeof level,"EST %d cm   %d dBFS   %+d dB FROM START",
+                     reading.estimated_cm,reading.level_dbfs,reading.level_dbfs-reading.reference_dbfs);
+        else if (reading.level_ready)
+            snprintf(level,sizeof level,"EST -- cm   PILOT RSSI %d dBFS",reading.level_dbfs);
+        else strcpy(level,"EST -- cm   MEASURING PILOT RSSI");
     }
     if (strcmp(level,levelLine)) {
         strcpy(levelLine,level);

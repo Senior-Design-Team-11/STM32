@@ -15,6 +15,7 @@ typedef struct {
     bool running, detected, lost, level_ready;
     uint8_t id_bits;
     int level_dbfs;
+    int estimated_cm;  /* Zero until a recent pilot-power window qualifies. */
     bool reference_ready;
     int reference_dbfs;
     float bearing;  /* negative while awaiting a measured bearing */
