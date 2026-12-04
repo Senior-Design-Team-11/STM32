@@ -50,6 +50,7 @@ volatile struct {
     uint32_t rate_hz, in_menu, high_raw, low_raw, pairs, depth_qdb;
 } scanner_diag = {.magic=0x53444731};
 // raw adc data for one capture I0 Q0 I1 Q1 ... (4096 pairs so 8192 numbers)
+// 8192 x 2 bytes = 16kB static so it doesnt go on the stack
 static int16_t iq[PAIRS*2];
 // mode = what the radio is doing rn channel = index into channels[]
 static int mode, channel;
@@ -99,6 +100,7 @@ static void paint(void)
     snprintf(s,sizeof s,"%s",modes[mode]);
     line(0,s);
     // line 1 in pilot/id mode show the tone snr and freq SEEN means 15dB or better otherwise its the status message
+    // 15dB is just for the screen the actual tone decision in bench_dsp.h only needs 5dB
     if (mode==PILOT || mode==ID) {
         snprintf(s,sizeof s,"PILOT %.1f dB @ %.0f Hz  %s",(double)pilot.snr,(double)pilot.freq,
                  pilot.snr>=15 ? "SEEN" : "WEAK");
@@ -359,6 +361,7 @@ void Bench_Update(void)
     // THE TAG ID LOOP (pilot and id modes)
     if (mode==PILOT || mode==ID) {
         // 1 capture 4096 I/Q pairs (about 12ms) late = how many samples missed their slot
+        //   this blocks until the whole capture is done
         uint32_t late=Ad7380_Capture(iq,PAIRS,RATE);
         scanner_diag.late+=late;
         ++scanner_diag.captures;
@@ -366,6 +369,7 @@ void Bench_Update(void)
         pilot=measure(iq);
         // 3 in id mode feed the tone into the decoder with the time in ms since the mode started (bench_link.h)
         //   a late capture gets sent as -1 so bad timing can never turn into a wrong bit
+        //   clock10 counts 0.1ms ticks so /10 turns it into ms
         if (mode==ID) id_sample(&reader,late?-1:pilot.symbol,(clock10()-started)/10);
         // copy the snr and freq out for the laptop (snr x10 so it fits in an int)
         scanner_diag.snr_x10=(int32_t)lroundf(pilot.snr*10);

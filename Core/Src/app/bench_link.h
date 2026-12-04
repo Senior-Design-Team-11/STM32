@@ -61,6 +61,7 @@ static inline void id_sample(IdReader *d, int level, uint32_t ms)
     if (level == d->level) return;
 
     // the tone switched work out how long the old tone lasted
+    // unsigned subtraction so this still works even if the ms count wraps around
     uint32_t width = ms - d->changed;
     int prev = d->level;
     d->level = level;
@@ -68,6 +69,7 @@ static inline void id_sample(IdReader *d, int level, uint32_t ms)
     // we only care about the moment HIGH ends and LOW starts thats when we know how long the high burst was
     if (prev != 1 || level != 0) return;
 
+    // the 3 timing windows below dont overlap so any burst length can only mean one thing
     // 525 to 760ms = about 4 units = SYNC so start a fresh frame
     if (width >= 525 && width <= 760) {
         d->synced = true;
@@ -91,6 +93,7 @@ static inline void id_sample(IdReader *d, int level, uint32_t ms)
     d->word = (d->word << 1) | (unsigned)one;
 
     // got all 32 bits top 16 are the id bottom 16 are the crc the tag sent
+    // word >> 16 gives the top half and casting to uint16_t keeps just the bottom half
     if (++d->bits == 32) {
         uint16_t id = (uint16_t)(d->word >> 16);
         // redo the crc ourselves if it matches we trust the id and the screen shows LAST ID ... CRC OK

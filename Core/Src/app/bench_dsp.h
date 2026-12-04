@@ -84,6 +84,7 @@ static Pilot measure(const int16_t *iq)
     // step 3 check the freqs
     // low = strongest energy in the low band high = strongest in the high band best = which low freq won
     float low=0, high=0, best=2000;
+    // each goertzel check is about 81hz wide (41.7khz / 512 samples) so 25hz steps overlap and the tone cant slip between them
     // low tone band 1900 to 2250 hz in 25hz steps the tag aims for about 2137hz but its clock isnt exact
     for (int f=1900;f<=2250;f+=25) {
         float p=power(f);
@@ -91,6 +92,7 @@ static Pilot measure(const int16_t *iq)
     }
     // high tone band 2950 to 3400 hz the tag aims for about 3205hz
     for (int f=2950;f<=3400;f+=25) high=fmaxf(high,power(f));
+    // 2600 sits between the low and high bands the rest are below or above both so none of them land on a tag tone
     // noise level = average energy at 6 freqs where theres no tag tone so we know what nothing looks like
     float noise=(power(1150)+power(1350)+power(1550)+power(2600)+power(3650)+power(4050))/6;
 
@@ -101,6 +103,7 @@ static Pilot measure(const int16_t *iq)
 
     // THE DECISION start at -1 (cant tell)
     int symbol=-1;
+    // 5dB = about 3x the noise power   2x = about 3dB so one tone has to clearly beat the other
     // low tone wins if its at least 5dB over noise AND more than 2x the high tone
     if (snr>=5 && low>2*high) symbol=0;
     // high tone wins if its at least 5dB over noise AND more than 2x the low tone
