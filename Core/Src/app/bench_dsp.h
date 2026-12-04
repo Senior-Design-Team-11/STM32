@@ -1,11 +1,28 @@
 #ifndef BENCH_DSP_H
 #define BENCH_DSP_H
 #include <math.h>
+#include <stdbool.h>
 #include <stdint.h>
 /* Boxcar decimation by eight after sampling, then Hann-windowed Goertzel
  * projections. The estimate is an in-band tone/noise ratio in ADC counts. */
 enum { PAIRS = 4096, N = PAIRS/8, RATE = 333333 };
 typedef struct { float freq, snr, high_snr; int symbol; float pilot_power; } Pilot;
+typedef struct {
+    float freq;
+    bool candidate, confirmed;
+} PilotLock;
+
+/* Acquire after two consistent 12.288 ms windows. Once acquired, keep weak
+ * samples through a fade so long as the pilot remains the dominant tone. */
+static inline void pilot_lock_update(PilotLock *lock, Pilot pilot)
+{
+    bool same_tone=lock->candidate && fabsf(pilot.freq-lock->freq)<=75.0f;
+    float min_snr=same_tone && lock->confirmed ? 7.0f : 9.0f;
+    lock->candidate=pilot.symbol==0 && pilot.snr>=min_snr;
+    lock->confirmed=lock->candidate && same_tone;
+    lock->freq=pilot.freq;
+}
+
 static float samples[2][N], window[N/2];
 static void spectrum_init(void)
 {

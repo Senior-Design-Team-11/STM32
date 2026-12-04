@@ -37,6 +37,14 @@ static TrackedItem items[] =
 #define ITEM_COUNT  ((int16_t)(sizeof(items) / sizeof(items[0])))
 
 
+const char *Scanner_TagName(uint16_t id)
+{
+    for (int index = 0; index < ITEM_COUNT; ++index) {
+        if (items[index].tagId == id) return items[index].name;
+    }
+    return NULL;
+}
+
 /* ===========================================================
  * Screen state
  * ===========================================================
@@ -471,7 +479,7 @@ static void ArrowLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1,
 }
 
 
-static void DrawFindingArrow(void)
+void Scanner_DrawArrow(int16_t angle, int16_t center_x, int16_t center_y)
 {
     uint16_t color = SWAP_BYTES(ILI9341_CYAN);
 
@@ -479,7 +487,7 @@ static void DrawFindingArrow(void)
     memset(arrowPixels, 0, sizeof(arrowPixels));
 
     //convert angle into arrow direction
-    float a  = findAngle * 3.14159265f / 180.0f;
+    float a  = angle * 3.14159265f / 180.0f;
     float dx = sinf(a);
     float dy = -cosf(a);
 
@@ -504,7 +512,7 @@ static void DrawFindingArrow(void)
     }
 
     //send the finished arrow to the screen in one transfer
-    ILI9341_DrawImage(ARROW_CX - ARROW_HALF, ARROW_CY - ARROW_HALF,
+    ILI9341_DrawImage(center_x - ARROW_HALF, center_y - ARROW_HALF,
                       ARROW_BOX, ARROW_BOX, arrowPixels);
 }
 
@@ -524,8 +532,13 @@ static void UpdateFindingText(void)
         DrawCenteredText(119,msg,ILI9341_WHITE,strlen(msg)>26 ? 1 : 2);
     }
     char level[40]="";
-    if (findMode==LOCATE_TARGET && reading.running) {
-        if (reading.level_ready) snprintf(level,sizeof level,"PILOT RSSI %d dBFS (1.5 s)",reading.level_dbfs);
+    if (findMode==IDENTIFY_TARGET && reading.running) {
+        snprintf(level,sizeof level,"ID FRAME BITS %u/32",(unsigned)reading.id_bits);
+    } else if (findMode==LOCATE_TARGET && reading.running) {
+        if (reading.reference_ready && reading.detected)
+            snprintf(level,sizeof level,"%d dBFS   %+d dB FROM START",reading.level_dbfs,
+                     reading.level_dbfs-reading.reference_dbfs);
+        else if (reading.level_ready) snprintf(level,sizeof level,"PILOT RSSI %d dBFS (1.5 s)",reading.level_dbfs);
         else strcpy(level,"MEASURING PILOT RSSI");
     }
     if (strcmp(level,levelLine)) {
@@ -1068,7 +1081,7 @@ void Scanner_SetFindingInfo(int16_t angle_deg, uint16_t distance_tenths,
     (void)signal_pct;
     if (currentScreen==SCREEN_FINDING && findMode==LOCATE_TARGET && reading.bearing>=0 && angle_deg!=findAngle) {
         findAngle=angle_deg;
-        DrawFindingArrow();
+        Scanner_DrawArrow(findAngle, ARROW_CX, ARROW_CY);
     }
 }
 
@@ -1076,7 +1089,7 @@ void Scanner_SetFindingInfo(int16_t angle_deg, uint16_t distance_tenths,
 
 void UI_DrawButton(const UI_Button *button)
 {
-    const uint8_t scale = 2;
+    const uint8_t scale = TextWidth(button->label, 2) <= button->w - 4 ? 2 : 1;
 
     ILI9341_FillRect(button->x, button->y, button->w, button->h, button->color);
 

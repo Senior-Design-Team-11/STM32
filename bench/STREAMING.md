@@ -16,9 +16,9 @@ The packaged tag images use [Tag commit fb1bc70](https://github.com/Senior-Desig
 
 | Scanner release build | Demo | Streaming |
 |---|---:|---:|
-| Linked RAM, including fixed-address gaps and minimum heap/stack reservation | 309,984 B | 266,144 B |
-| Remaining above the linker reservation (320 KiB total) | 17,696 B | 61,536 B |
-| Flash | 93,572 B | 89,084 B |
+| Linked RAM, including fixed-address gaps and minimum heap/stack reservation | 309,984 B | 266,728 B |
+| Remaining above the linker reservation (320 KiB total) | 17,696 B | 60,952 B |
+| Flash | 93,572 B | 91,672 B |
 
 RF capture, legacy localization and streaming reuse one 20,000-byte sample buffer. The linker places that buffer and short-window workspaces in SRAM1 between the fixed SWD capture and mailbox addresses. The linked margin is a memory budget; runtime stack high-water still needs a board measurement. Each named tag binary grew from 2,336 to 2,344 bytes.
 
@@ -27,6 +27,14 @@ RF capture, legacy localization and streaming reuse one 20,000-byte sample buffe
 Native tests feed synthetic raw I/Q with independent channel offsets and noise through decimation, tone estimation, timing recovery and CRC. They cover four assigned IDs, the 0 and 65535 endpoints, ID 29162, repeated frames, ±1% relative clock drift at 50 bit/s, 25 bit/s reception, timestamp wrap, signal dropout, bad CRC and the legacy 29162 waveform. Tag-side tests check each assigned image's chip ordering plus the button, LED, addressed downlink and quiet acknowledgement behavior. For a native C11 compiler, build the scanner tests with Core/Src/app on the include path and link libm where required. Build Tag/tests/tag_modes.c with Tag/tests/mock on the include path and set TAG_ID per image.
 
 Replaying the four saved returned-tag records at 915 MHz and 20 dB attenuation yielded 14.67–17.43 dB pilot SNR in the production long-window estimator. Three of four crossed the existing 15 dB LOCATE threshold. The four matching unpowered-away records yielded −0.37 to 3.38 dB. These are offline replays of the [December 2 captures](evidence/tidr-checkoff-20261202-222205), not a new board checkoff.
+
+## Developer screen
+
+Tap DEV on Home. CW enables a steady carrier. AM sends repeated bursts using the selected rate and depth. TX POWER starts at 20 dB commanded attenuation and saves its first forward-detector reading as the reference. STEP ATTEN cycles 25, 30, 15 and 20 dB. The screen estimates relative output change from the detector voltage. The LT5538 typical slope used here is 19 mV/dB at 880 MHz. Absolute output calibration at the assembled scanner SMA remains open. [LT5538 data sheet](https://www.analog.com/media/en/technical-documentation/data-sheets/5538f.pdf)
+
+I/Q displays simultaneous signed baseband traces, individual means and peak-to-peak counts over 3.072 ms. The traces share one vertical scale and are centered individually for visibility. READ ID shows a CRC-valid 16-bit number, its name from the editable library when present, and the frame count. PILOT SNR reports pilot frequency and tone-to-noise ratio. IMU ARROW latches the current heading with RF off and redraws a world-fixed arrow as the scanner rotates. BACK / STOP returns to the menu. HOME ends the session.
+
+LOCATE averages pilot power over 1.5 s. The first window with a majority of confirmed pilot readings establishes a reference. Subsequent windows display the level in dBFS and the change in dB from that reference while the pilot is present. Distance in metres needs known-distance calibration and a repeatability test. A single amplitude reading or a fixed IMU arrow does not establish a tag bearing.
 
 ## First board run
 

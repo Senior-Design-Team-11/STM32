@@ -13,7 +13,10 @@ bool Bench_TakeNavigation(bool on_home, bool in_dev);
 bool Scanner_InDeveloperMenu(void);
 typedef struct {
     bool running, detected, lost, level_ready;
+    uint8_t id_bits;
     int level_dbfs;
+    bool reference_ready;
+    int reference_dbfs;
     float bearing;  /* negative while awaiting a measured bearing */
 } TargetStatus;
 bool Target_Start(uint16_t id, bool locate);

@@ -29,6 +29,8 @@ HAL_StatusTypeDef Scanner_Init(void);
  * Call this over and over from the main loop.
  */
 void Scanner_Update(void);
+const char *Scanner_TagName(uint16_t id);
+void Scanner_DrawArrow(int16_t angle, int16_t center_x, int16_t center_y);
 
 /*
  * Update the "Finding" screen with live tracking data.

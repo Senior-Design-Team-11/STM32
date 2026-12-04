@@ -32,14 +32,17 @@ def symbol(board):
     text=subprocess.check_output([str(nm),str(image_dir/(board+"-diag.elf"))],text=True)
     return int(re.search(r"^(\w+) D "+board+r"_diag$",text,re.M)[1],16)
 def snapshot(board):
-    count=50 if board=="tag" else (27 if image_dir.name=="streaming-images" else 23)
+    count=50 if board=="tag" else (36 if image_dir.name=="streaming-images" else 23)
     s=swd("-r32",hex(symbol(board)),4*count)
     w=words(s)
     if len(w)!=count or w[0]!=targets[board][3]: raise ValueError("Diagnostic mailbox unavailable")
     names=("magic mode requested_id ticks edges pb4 vdd_mv min_mv max_mv adc_raw adc_errors tx_frames active_id version windows"
            if board=="tag" else "magic request mode hz lock fwd captures late frames id snr_x10 tone_hz runs errors heartbeat am_bursts rejected rate_hz in_menu fwd_high_raw fwd_low_raw fwd_pairs depth_qdb").split()
-    if board=="scanner" and count==27:
+    if board=="scanner" and count==36:
         names.extend(("missed_halves","max_service_cycles","dma_faults","fast_frames"))
+        if w[27]==0x44455632:
+            names.extend(("layout_magic","pilot_confirmed","target_detected","id_bits","level_dbfs",
+                          "heading_cdeg","bearing_cdeg","i_peak_peak","q_peak_peak"))
     row=dict(zip(names,w))
     if board=="tag":
         if row["version"]>=3:
@@ -47,7 +50,8 @@ def snapshot(board):
         n=w[14]
         row["rises_per_100ms"]=[w[15+i%32] for i in range(max(0,n-32),n)]
     else:
-        if row["snr_x10"]>=2**31: row["snr_x10"]-=2**32
+        for field in ("snr_x10","level_dbfs","heading_cdeg","bearing_cdeg"):
+            if field in row and row[field]>=2**31: row[field]-=2**32
     voltage=re.search(r"Voltage\s*:\s*([\d.]+)",s)
     row["probe_v"]=float(voltage[1]) if voltage else None
     return row

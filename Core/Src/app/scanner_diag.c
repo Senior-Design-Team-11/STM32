@@ -1,4 +1,6 @@
 #include "main.h"
+#include "scanner.h"
+#include "dev_measurements.h"
 #include "ili9341.h"
 #include "scanner_diag.h"
 #include "locate.h"
@@ -16,19 +18,29 @@
 #include <stdio.h>
 #include <string.h>
 
-enum { OFF, PILOT, ID, AM, HARVEST, CHANNEL, STOP, SELECT_RATE, SELECT_DEPTH, HOME, OPEN_DEV };
+enum { OFF, PILOT, ID, AM, HARVEST, CHANNEL, STOP, SELECT_RATE, SELECT_DEPTH, HOME, OPEN_DEV, IQ, IMU, TX_POWER };
 static const uint32_t channels[] = {915000000, 927250000, 902750000};
 static const unsigned rates[] = {1000, 10000, 20000, 50000};
 static unsigned rate_index = 1;
 /* Quarter dB. Keep the high level fixed during a depth sweep. */
 static const uint8_t depths[] = {0, 12, 24, 48, PE43711_MAX_QDB-RF_TX_MIN_ATTEN_QDB};
 static unsigned depth_index = sizeof depths / sizeof depths[0] - 1;
-static const unsigned choices[] = {PILOT, ID, AM, SELECT_DEPTH, HARVEST, CHANNEL, SELECT_RATE, STOP};
-static const char *const labels[] = {"PILOT SNR", "READ ID", "AM", "DEPTH", "VDD / CW", "CHANNEL", "RATE", "STOP RF"};
+typedef struct { unsigned command; const char *label; } DevButton;
+static const DevButton menu[] = {
+    {HARVEST, "CW"}, {AM, "AM"}, {TX_POWER, "TX POWER"},
+    {IQ, "I/Q"}, {IMU, "IMU ARROW"}, {ID, "READ ID"},
+    {PILOT, "PILOT SNR"}, {CHANNEL, "CHANNEL"}, {STOP, "STOP RF"},
+    {SELECT_RATE, "RATE"}, {SELECT_DEPTH, "DEPTH"}
+};
 static const char *const modes[] = {
     [OFF]="RF OFF", [PILOT]="PILOT SNR", [ID]="ID UPLINK", [AM]="AM DOWNLINK",
-    [HARVEST]="VDD / CW"
+    [HARVEST]="CW OUTPUT", [IQ]="RECEIVED I/Q", [IMU]="IMU HEADING HOLD", [TX_POWER]="TX POWER"
 };
+static bool needs_adc(unsigned choice)
+{
+    return choice==PILOT || choice==ID || choice==IQ;
+}
+
 /* Optional SWD evidence while the probe is still on this board. */
 volatile struct {
     uint32_t magic, request, mode, hz, lock, fwd, captures, late, frames, id;
@@ -36,7 +48,10 @@ volatile struct {
     uint32_t runs, errors, heartbeat, am_bursts, rejected;
     uint32_t rate_hz, in_menu, high_raw, low_raw, pairs, depth_qdb;
     uint32_t missed_halves, max_service_cycles, dma_faults, fast_frames;
-} scanner_diag = {.magic=0x53444731};
+    uint32_t layout_magic, pilot_confirmed, target_detected, id_bits;
+    int32_t level_dbfs, heading_cdeg, bearing_cdeg;
+    uint32_t i_peak_peak, q_peak_peak;
+} scanner_diag = {.magic=0x53444731, .layout_magic=0x44455632};
 /* The linker places receive workspaces beside the DMA ring in SRAM1.
  * Both are filled before use, including after a receive restart. */
 #define RX_WORKSPACE __attribute__((section(".rf_work"), aligned(4)))
@@ -50,11 +65,29 @@ static bool have_fast_signal, last_frame_fast;
  * the foreground performs the tone projections on this private block. */
 static int32_t block[4*HOP][2] RX_WORKSPACE;
 static int mode, channel;
+static bool iq_ready, imu_ready;
+static int displayed_page = -1;
+static float imu_reference;
+static uint32_t imu_update_ms;
+static int16_t imu_angle;
+static uint16_t power_reference;
+static unsigned power_step;
+static const uint8_t power_attenuation[] = {80, 100, 120, 60}; /* quarter-dB */
+static DevIQTrace trace;
 
 static Pilot pilot;
+static PilotLock pilot_lock;
 static unsigned long_count;
 _Static_assert(4*HOP==N/2,"Two DMA halves fill one pilot window");
 static IdReader reader;
+
+static unsigned id_frame_bits(void)
+{
+    unsigned legacy=reader.synced ? reader.bits : 0;
+    unsigned fast=manchester.synced ? manchester.chips/2 : 0;
+    return legacy>fast ? legacy : fast;
+}
+
 static uint32_t started, painted, last_burst;
 static const char *message="READY";
 static char previous[4][48];
@@ -68,6 +101,8 @@ static void stop(const char *why)
     Lmx2571_PowerDown();
     mode=OFF;
     scanner_diag.mode=OFF;
+    scanner_diag.target_detected=0;
+    scanner_diag.pilot_confirmed=0;
     scanner_diag.lock=0;
     message=why;
 }
@@ -80,6 +115,7 @@ static void reset_timing(void)
     reader.level=-1;
     reader.synced=false;
     pilot=(Pilot){.symbol=-1};
+    pilot_lock=(PilotLock){0};
     discontinuity=true;
 }
 
@@ -123,6 +159,14 @@ void Scanner_ServiceReceiver(void)
         reset_timing();
         return;
     }
+    if (mode==IQ) {
+        DevIQ_Snapshot(&trace, block);
+        scanner_diag.i_peak_peak=trace.span[0];
+        scanner_diag.q_peak_peak=trace.span[1];
+        iq_ready=true;
+        ++scanner_diag.captures;
+        return;
+    }
     /* Preserve the 12.288 ms coherent window for weak pilots and legacy
      * IDs. Only Manchester needs a decision at each 1.536 ms hop. */
     for (unsigned k=0;k<4;k++) {
@@ -150,11 +194,13 @@ void Scanner_ServiceReceiver(void)
             uint32_t frames=reader.frames;
             id_sample(&reader,pilot.symbol,sample_us/1000);
             if (reader.frames!=frames) last_frame_fast=false;
-        }
+        } else if (mode==PILOT) pilot_lock_update(&pilot_lock,pilot);
         ++published;
         scanner_diag.snr_x10=(int32_t)lroundf(pilot.snr*10);
         scanner_diag.tone_hz=(int32_t)pilot.freq;
     }
+    scanner_diag.id_bits=id_frame_bits();
+    scanner_diag.pilot_confirmed=pilot_lock.confirmed;
     scanner_diag.frames=reader.frames;
     scanner_diag.id=reader.id;
     scanner_diag.rejected=reader.rejected;
@@ -176,40 +222,74 @@ static void paint(void)
     char s[48];
     snprintf(s,sizeof s,"%s",modes[mode]);
     line(0,s);
-    if (mode==PILOT || mode==ID) {
+    if (mode==IMU) {
+        snprintf(s,sizeof s,imu_ready ? "TURN THE SCANNER - BEARING HELD" : "IMU READ FAILED");
+    } else if (mode==TX_POWER) {
+        DevPower_Format(s,sizeof s,scanner_diag.fwd,power_reference);
+    } else if (mode==IQ && iq_ready) {
+        snprintf(s,sizeof s,"I mean %d   peak-peak %u ADC counts", trace.mean[0],trace.span[0]);
+    } else if (mode==PILOT || mode==ID) {
         int tenths=(int)lroundf(pilot.snr*10);
+        bool seen=mode==PILOT ? pilot_lock.confirmed : pilot.snr>=15;
         snprintf(s,sizeof s,"PILOT %s%d.%d dB @ %u Hz  %s",tenths<0 ? "-" : "",
                  abs(tenths)/10,abs(tenths)%10,(unsigned)pilot.freq,
-                 pilot.snr>=15 ? "SEEN" : "WEAK");
+                 seen ? "SEEN" : "WEAK");
     } else snprintf(s,sizeof s,"%s",message);
     line(1,s);
-    if ((mode==AM) && scanner_diag.pairs)
-        snprintf(s,sizeof s,"BURSTS %lu   FWD HI %lu  LO %lu", (unsigned long)scanner_diag.am_bursts,
-                 (unsigned long)scanner_diag.high_raw, (unsigned long)scanner_diag.low_raw);
+    if (mode==TX_POWER)
+        snprintf(s,sizeof s,"ATTEN %u dB   REF AT 20 dB ATTEN",power_attenuation[power_step]/4);
+    else if (mode==IQ && iq_ready)
+        snprintf(s,sizeof s,"Q mean %d   peak-peak %u ADC counts", trace.mean[1],trace.span[1]);
+    else if (mode==IMU && imu_ready)
+        snprintf(s,sizeof s,"Reference %u deg   Arrow %d deg",(unsigned)lroundf(imu_reference)%360,imu_angle);
+    else if (mode==IMU || mode==IQ) s[0]=0;
+    else if (mode==AM && scanner_diag.pairs)
+        DevPower_Format(s,sizeof s,scanner_diag.high_raw,scanner_diag.low_raw);
     else if (mode==AM) snprintf(s,sizeof s,"BURSTS %lu   TAG PB4 / U2.1",(unsigned long)scanner_diag.am_bursts);
-    else if (mode==HARVEST) snprintf(s,sizeof s,"MEASURE TAG C18 OR READ TAG VDD VIA SWD");
-    else if (reader.frames) snprintf(s,sizeof s,"LAST ID %u  CRC OK  FRAMES %lu",reader.id,(unsigned long)reader.frames);
-    else if (mode==ID) snprintf(s,sizeof s,"WAIT CRC  BITS %u/32   REJECT %lu",reader.synced?reader.bits:0,(unsigned long)reader.rejected);
+    else if (mode==HARVEST) snprintf(s,sizeof s,"MEASURE TAG C18 OR READ VDD VIA SWD");
+    else if (reader.frames) {
+        const char *name=Scanner_TagName(reader.id);
+        snprintf(s,sizeof s,"ID %u  %s  CRC OK  #%lu",reader.id,name ? name : "UNKNOWN",(unsigned long)reader.frames);
+    }
+    else if (mode==ID) snprintf(s,sizeof s,"WAIT CRC  BITS %u/32   REJECT %lu",id_frame_bits(),(unsigned long)reader.rejected);
     else snprintf(s,sizeof s,"LAST ID --");
     line(2,s);
     uint32_t elapsed=(clock10()-started)/10000;
-    snprintf(s,sizeof s,"%lu.%02lu MHz  PLL %s  FWD %lu RAW  %lus LEFT",
-             (unsigned long)(channels[channel]/1000000), (unsigned long)((channels[channel]/10000)%100), scanner_diag.lock?"LOCK":"OFF",
-             (unsigned long)scanner_diag.fwd,(unsigned long)(mode && elapsed<60?60-elapsed:0));
+    if (mode==IMU) snprintf(s,sizeof s,"RF OFF");
+    else snprintf(s,sizeof s,"%lu.%02lu MHz  PLL %s  %lus LEFT",
+                  (unsigned long)(channels[channel]/1000000), (unsigned long)((channels[channel]/10000)%100),
+                  scanner_diag.lock?"LOCK":"OFF",(unsigned long)(mode && elapsed<60?60-elapsed:0));
     line(3,s);
 }
+
 static void buttons(void)
 {
-    for (unsigned i = 0; i < 8; ++i) {
-        int x = (i % 2) * 160 + 3, y = 89 + (i / 2) * 38;
+    for (unsigned i=0; i<sizeof menu/sizeof menu[0]; ++i) {
+        unsigned command=menu[i].command;
         char label[18];
-        if (choices[i] == SELECT_DEPTH)
-            snprintf(label, sizeof label, "DEPTH %u.%02u", depths[depth_index]/4u, depths[depth_index]%4u*25u);
-        else if (choices[i] == AM || choices[i] == SELECT_RATE)
-            snprintf(label, sizeof label, "%s %u kHz", labels[i], rates[rate_index] / 1000);
-        else snprintf(label, sizeof label, "%s", labels[i]);
-        ILI9341_FillRect(x, y, 154, 34, choices[i] == STOP ? ILI9341_RED : ILI9341_NAVY);
-        ILI9341_DrawString(x+8, y+9, label, ILI9341_WHITE, 2);
+        if (command==SELECT_DEPTH)
+            snprintf(label,sizeof label,"DEPTH %u.%02u",depths[depth_index]/4u,depths[depth_index]%4u*25u);
+        else if (command==SELECT_RATE)
+            snprintf(label,sizeof label,"RATE %u kHz",rates[rate_index]/1000u);
+        else snprintf(label,sizeof label,"%s",menu[i].label);
+        UI_Button button={2+(int)(i%3)*106,89+(int)(i/3)*37,102,33,label,
+                          command==STOP ? ILI9341_RED : ILI9341_NAVY};
+        UI_DrawButton(&button);
+    }
+}
+
+static void update_layout(void)
+{
+    int page=(mode==IMU || mode==IQ || mode==TX_POWER) ? mode : OFF;
+    if (page==displayed_page) return;
+    displayed_page=page;
+    ILI9341_FillRect(0,85,320,155,ILI9341_BLACK);
+    if (page==OFF) { buttons(); return; }
+    UI_Button back={4,197,145,39,"BACK / STOP",ILI9341_RED};
+    UI_DrawButton(&back);
+    if (page==TX_POWER) {
+        UI_Button step={159,197,157,39,"STEP ATTEN",ILI9341_NAVY};
+        UI_DrawButton(&step);
     }
 }
 
@@ -231,7 +311,8 @@ void Bench_Enter(void)
     ILI9341_FillScreen(ILI9341_BLACK);
     ILI9341_FillRect(258, 2, 59, 30, ILI9341_NAVY);
     ILI9341_DrawString(263, 10, "HOME", ILI9341_WHITE, 2);
-    buttons();
+    displayed_page=-1;
+    update_layout();
     scanner_diag.in_menu=1;
     scanner_diag.depth_qdb=depths[depth_index];
     scanner_diag.rate_hz=rates[rate_index];
@@ -276,13 +357,35 @@ static void action(unsigned choice, bool defer_capture)
         buttons();
         return;
     }
-    if (choice<1 || choice>HARVEST) return;
+    if (choice==IMU) {
+        BNO055_Euler euler;
+        imu_ready=BNO055_GetEuler(&euler)==HAL_OK && isfinite(euler.heading);
+        if (!imu_ready) { message="IMU HEADING UNAVAILABLE"; return; }
+        imu_reference=euler.heading;
+        imu_angle=0;
+        imu_update_ms=HAL_GetTick()-100;
+        mode=IMU;
+        started=clock10();
+        return;
+    }
+    if (!needs_adc(choice) && choice!=HARVEST && choice!=AM && choice!=TX_POWER) return;
     if (Lmx2571_PowerUp(channels[channel])!=HAL_OK ||
-        ((choice==PILOT || choice==ID) && Ad7380_Init()!=HAL_OK) ||
+        (needs_adc(choice) && Ad7380_Init()!=HAL_OK) ||
         RfTx_On(80)!=RF_TX_OK) {
         stop("PLL / ADC / TX START FAILED"); ++scanner_diag.errors; return;
     }
     mode=choice;
+    scanner_diag.mode=choice;
+    scanner_diag.hz=channels[channel];
+    scanner_diag.lock=ScannerHW_PllLocked();
+    scanner_diag.bearing_cdeg=scanner_diag.heading_cdeg=-1;
+    scanner_diag.level_dbfs=-160;
+    iq_ready=false;
+    if (choice==TX_POWER) {
+        power_step=0;
+        HAL_Delay(2);
+        power_reference=RfTx_ReadFwdDetRaw();
+    }
     started=clock10();
     last_burst=started-10000u;
     reader=(IdReader){.level=-1};
@@ -292,7 +395,7 @@ static void action(unsigned choice, bool defer_capture)
     scanner_diag.frames=0;
     scanner_diag.id=0;
     message=choice==AM?"250 MS AM EVERY SECOND":"CARRIER ON  20 dB ATTENUATION";
-    if (!defer_capture && (choice==ID || choice==PILOT) && !start_stream()) {
+    if (!defer_capture && needs_adc(choice) && !start_stream()) {
         stop("ADC STREAM START FAILED"); ++scanner_diag.errors; return;
     }
     ++scanner_diag.runs;
@@ -352,10 +455,19 @@ static bool burst(void)
 bool Bench_Press(int16_t x, int16_t y)
 {
     if (x>=258 && x<317 && y>=2 && y<32) return true;
-    if (x<3 || x>=317 || y<89 || y>=237) return false;
-    unsigned col=(unsigned)x/160, row=(unsigned)(y-89)/38;
-    if ((unsigned)x%160<3 || (unsigned)x%160>=157 || (y-89)%38>=34) return false;
-    action(choices[row*2+col],false);
+    if (displayed_page!=OFF) {
+        if (y>=197 && y<236 && x>=4 && x<149) stop("READY");
+        else if (mode==TX_POWER && y>=197 && y<236 && x>=159 && x<316) {
+            power_step=(power_step+1)%(sizeof power_attenuation/sizeof power_attenuation[0]);
+            if (RfTx_SetAtten(power_attenuation[power_step])!=RF_TX_OK) stop("ATTENUATOR ERROR");
+        }
+    } else {
+        if (x<2 || y<89 || x>=318 || y>=237) return false;
+        unsigned col=(unsigned)(x-2)/106, row=(unsigned)(y-89)/37;
+        unsigned index=row*3+col;
+        if (col>=3 || index>=sizeof menu/sizeof menu[0] || (x-2)%106>=102 || (y-89)%37>=33) return false;
+        action(menu[index].command,false);
+    }
     painted=clock10()-5000;
     return false;
 }
@@ -369,7 +481,7 @@ void Bench_Update(void)
         painted=clock10()-5000;
     }
     uint32_t now=clock10();
-    if (mode && (RfTx_Poll() || now-started>=600000u)) stop("LOCK LOST OR TIMER ENDED");
+    if (mode && mode!=IMU && (RfTx_Poll() || now-started>=600000u)) stop("LOCK LOST OR TIMER ENDED");
     if ((mode==AM) && now-last_burst>=10000) {
         last_burst=now;
         if (burst()) ++scanner_diag.am_bursts;
@@ -382,10 +494,21 @@ void Bench_Update(void)
     scanner_diag.frames=reader.frames;
     scanner_diag.rejected=reader.rejected;
     scanner_diag.id=reader.id;
+    update_layout();
+    if (mode==IMU && HAL_GetTick()-imu_update_ms>=100) {
+        BNO055_Euler euler;
+        imu_update_ms=HAL_GetTick();
+        imu_ready=BNO055_GetEuler(&euler)==HAL_OK && isfinite(euler.heading);
+        if (imu_ready) {
+            imu_angle=(int16_t)(((int)lroundf(imu_reference-euler.heading)+360)%360);
+            Scanner_DrawArrow(imu_angle,160,140);
+        } else ILI9341_FillRect(115,95,90,90,ILI9341_BLACK);
+    }
     if (clock10()-painted>=4500) {
         painted=clock10();
         scanner_diag.fwd=RfTx_ReadFwdDetRaw();
         paint();
+        if (mode==IQ && iq_ready) DevIQ_Draw(&trace);
     }
     ++scanner_diag.heartbeat;
 }
@@ -398,6 +521,7 @@ static TargetStatus status;
 static bool ever_seen, id_matched;
 static uint32_t last_signal, last_match, power_since, power_count;
 static float power_sum;
+static unsigned confirmed_windows;
 
 /* TIM6 paces both AM edges and the unmodulated gaps. Rising-edge counts
  * carry 8/16 ms symbols; the tag accepts only a full ID and CRC. */
@@ -440,6 +564,7 @@ bool Target_Start(uint16_t id, bool locate)
     loc_init(&target_track,&cfg);
     power_sum=0;
     power_count=0;
+    confirmed_windows=0;
     power_since=clock10();
     status.running=mode!=OFF;
     if (status.running && !locate && !send_address(id)) Target_Stop();
@@ -474,7 +599,6 @@ TargetStatus Target_Poll(void)
     Pilot p=pilot;
     uint32_t now=clock10();
     uint32_t ms=(now-started)/10u;
-    bool present=p.symbol==0 && p.snr>=15;
     if (mode==ID) {
         uint32_t frames=observed_frames;
         observed_frames=reader.frames;
@@ -486,26 +610,39 @@ TargetStatus Target_Poll(void)
         if (p.symbol>=0 || (have_fast_signal && sample_us-last_fast_signal<20000u)) last_signal=now;
         uint32_t match_timeout=last_frame_fast ? 24000u : 230000u;
         status.detected=id_matched && now-last_match<match_timeout && now-last_signal<15000u;
+        status.id_bits=id_frame_bits();
+        if (!reader.synced && !manchester.synced && status.detected) status.id_bits=32;
     } else {
+        bool present=pilot_lock.confirmed;
+        if (present) ++confirmed_windows;
         power_sum+=p.pilot_power; ++power_count;
         if (now-power_since>=15000u) {
             /* Hann coherent gain and eight-sample sum convert to ADC full scale. */
             float norm=2.0f*(N-1)*32768.0f;
             status.level_ready=power_count!=0;
             if (power_count) status.level_dbfs=(int)lroundf(10*log10f(fmaxf(power_sum/power_count/(norm*norm),1e-16f)));
-            power_sum=0; power_count=0; power_since=now;
+            if (!status.reference_ready && confirmed_windows && confirmed_windows*2>=power_count) {
+                status.reference_dbfs=status.level_dbfs;
+                status.reference_ready=true;
+            }
+            scanner_diag.level_dbfs=status.level_dbfs;
+            power_sum=0; power_count=0; confirmed_windows=0; power_since=now;
         }
         if (present) {
             last_signal=now;
             BNO055_Euler heading;
-            if (BNO055_GetEuler(&heading)==HAL_OK && isfinite(heading.heading))
+            if (BNO055_GetEuler(&heading)==HAL_OK && isfinite(heading.heading)) {
+                scanner_diag.heading_cdeg=(int32_t)lroundf(100*heading.heading);
                 loc_add_strength(&target_track,ms,heading.heading,sqrtf(p.pilot_power),powf(10,p.snr/10));
+            }
         }
         status.detected=present || (ever_seen && now-last_signal<15000u);
         loc_estimate_t est;
         loc_estimate(&target_track,ms,&est);
         status.bearing=status.detected && est.bearing_valid ? est.bearing_deg : -1;
     }
+    scanner_diag.target_detected=status.detected;
+    scanner_diag.bearing_cdeg=status.bearing<0 ? -1 : (int32_t)lroundf(100*status.bearing);
     ever_seen |= status.detected;
     status.lost=ever_seen && !status.detected;
     return status;

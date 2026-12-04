@@ -1,6 +1,6 @@
 # CTRL+RF diagnostic bench firmware
 
-For the current TA demo, use the five previous binaries in [images](images). The [streaming receiver guide](STREAMING.md) covers the experimental Manchester firmware, its separate images, memory usage and bench checks.
+The [firmware archive](../firmware) contains the original readbacks, earlier demo binaries and current DMA developer builds. The [streaming receiver guide](STREAMING.md) covers the experimental Manchester firmware, its separate images, memory usage and bench checks.
 
 The scanner runs the bench from its touchscreen. The ST-LINK can stay on the externally powered tag during the RF tests. The scanner boots into its normal Home screen. Tap DEV in the upper right to open diagnostics. The original scanner and tag firmware are archived in originals. The [evidence register](evidence/INDEX.md) covers all 32 rows of the preliminary TIDR sheet.
 
