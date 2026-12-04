@@ -15,6 +15,7 @@
   *
   ******************************************************************************
   */
+
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
@@ -165,6 +166,8 @@ int main(void)
     // DisplayTest_TouchDraw();
     //DisplayTest_IMU();
 
+    //runs about 100 times a second give or take 
+
     /* Touchscreen UI */
     Scanner_Update();
 
@@ -173,6 +176,7 @@ int main(void)
 
     /* RF bring-up commands from the laptop, plus the amplifier safety timeout */
     RfTest_Poll();
+    //turns off power amplifier if more than 2 minutes on
   }
   /* USER CODE END 3 */
 }

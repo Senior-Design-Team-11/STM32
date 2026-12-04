@@ -4,6 +4,7 @@
 #include "bno055.h"
 #include <stdio.h>
 
+//no longer in use 
 
 /* -----------------------------------------------------------
  * Color cycle test: red -> yellow -> green -> blue
